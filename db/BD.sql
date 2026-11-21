@@ -99,7 +99,7 @@ CREATE TABLE JOGADOR_GENERO_FAV (
     CONSTRAINT fk_jogadorgenerofav_jogador FOREIGN KEY (idJogador)
         REFERENCES JOGADOR (idUsuario) ON DELETE CASCADE,
     CONSTRAINT fk_jogadorgenerofav_genero FOREIGN KEY (idGenero)
-        REFERENCES GENERO (idGenero) ON DELETE CASCADE
+        REFERENCES GENEROITEM (idGenero) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- AMIZADE (auto-relacionamento de Jogador)
@@ -142,7 +142,7 @@ CREATE TABLE ITEM (
     CONSTRAINT fk_item_loja FOREIGN KEY (idLoja)
         REFERENCES LOJA (idLoja),
     CONSTRAINT fk_item_genero FOREIGN KEY (idGenero)
-        REFERENCES GENERO (idGenero)
+        REFERENCES GENEROITEM (idGenero)
 ) ENGINE=InnoDB;
 
 CREATE TABLE JOGOJOGAVEL (
