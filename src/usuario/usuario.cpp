@@ -1,70 +1,111 @@
 #include <string>
+#include <stdexcept>
 #include "../../include/usuario/usuario.hpp"
 
 Usuario::Usuario(int idUsuario, std::string nome, std::string username, std::string senha)
-   :  _idUsuario(idUsuario), _nome(nome), _username(username), _senha(senha){
-
+    : _idUsuario(idUsuario),
+      _nome(nome),
+      _username(username),
+      _senha(senha),
+      _logado(false),
+      _tema() {
+    if (idUsuario <= 0 || nome.empty() || username.empty() || senha.empty()) {
+        throw std::invalid_argument("Dados invalidos para criacao do usuario.");
+    }
 }
 
-Usuario::~Usuario(){}
+Usuario::~Usuario() {}
 
 // Inicializa as estruturas do perfil no sistema
-void Usuario::criarPerfil(){}
+void Usuario::criarPerfil() {
+    if (_idUsuario <= 0 || _nome.empty() || _username.empty() || _senha.empty()) {
+        throw std::invalid_argument("Nao e possivel criar perfil com credenciais invalidas ou vazias.");
+    }
+    _logado = false;
+    _tema = Tema();
+}
 
 // Atualiza o nome de exibição do usuário
-void Usuario::alterarNome(const std::string& novoNome){
+void Usuario::alterarNome(const std::string& novoNome) {
+    if (_idUsuario <= 0) {
+        throw std::runtime_error("Perfil inexistente ou excluido.");
+    }
+    if (novoNome.empty()) {
+        throw std::invalid_argument("O novo nome nao pode ser vazio.");
+    }
     _nome = novoNome;
 }
 
-    // Atualiza o identificador único de login (@username)
-void Usuario::alterarUsername(const std::string& novoUsername){
+// Atualiza o identificador único de login (@username)
+void Usuario::alterarUsername(const std::string& novoUsername) {
+    if (_idUsuario <= 0) {
+        throw std::runtime_error("Perfil inexistente ou excluido.");
+    }
+    if (novoUsername.empty()) {
+        throw std::invalid_argument("O novo username nao pode ser vazio.");
+    }
     _username = novoUsername;
 }
 
-    // Atualiza a senha mediante validação da senha atual
-bool Usuario::alterarSenha(const std::string& senhaAtual, const std::string& novaSenha){
-    if(_senha == senhaAtual){
+// Atualiza a senha mediante validação da senha atual
+bool Usuario::alterarSenha(const std::string& senhaAtual, const std::string& novaSenha) {
+    if (_idUsuario <= 0 || _senha.empty()) {
+        return false;
+    }
+    if (novaSenha.empty()) {
+        throw std::invalid_argument("A nova senha nao pode ser vazia.");
+    }
+    if (_senha == senhaAtual) {
         _senha = novaSenha;
         return true;
     }
-    else
-        return false;
-    
+    return false;
 }
 
 // Remove as credenciais e dados do usuário
-void Usuario::excluirPerfil(){}
+void Usuario::excluirPerfil() {
+    _idUsuario = -1;
+    _nome.clear();
+    _username.clear();
+    _senha.clear();
+    _logado = false;
+    _tema = Tema();
+}
 
 // Autentica o usuário validando a senha fornecida
-bool Usuario::login(const std::string& senhaDigitada){
-    if(_senha == senhaDigitada){
+bool Usuario::login(const std::string& senhaDigitada) {
+    if (_idUsuario <= 0 || _username.empty() || _senha.empty()) {
+        return false;
+    }
+    if (_senha == senhaDigitada) {
         _logado = true;
         return true;
     }
-    else
-        return false;
+    return false;
 }
 
 // Encerra a sessão ativa do usuário
-void Usuario::logout(){
+void Usuario::logout() {
     _logado = false;
 }
 
-int Usuario::getIdUsuario() const{
+int Usuario::getIdUsuario() const {
     return _idUsuario;
 }
-std::string Usuario::getNome() const{
+
+std::string Usuario::getNome() const {
     return _nome;
 }
-std::string Usuario::getUsername() const{
+
+std::string Usuario::getUsername() const {
     return _username;
 }
-bool Usuario::isLogado() const{
+
+bool Usuario::isLogado() const {
     return _logado;
 }
 
 // Retorna referência ao Tema para permitir customização direta
-
-const Tema& Usuario::getTema() const{
+const Tema& Usuario::getTema() const {
     return _tema;
 }
