@@ -1,4 +1,6 @@
 (Windows)
+# Na primeira configuracao, o CMake baixa e compila a SFML automaticamente.
+# E necessario ter conexao com a internet.
 # Gerar aquivos de configuração do CMake na pasta build
 cmake -B build
 # compilar o projeto
@@ -9,6 +11,8 @@ build\executavel.exe
 -----------------------------------------------------------
 
 (Linux/WSL)
+# Na primeira configuracao, o CMake baixa e compila a SFML automaticamente.
+# E necessario ter conexao com a internet.
 # instalar dependências do sistema (caso ja tenha, pular para *)
 sudo apt update
 sudo apt install -y build-essential cmake git ninja-build \
