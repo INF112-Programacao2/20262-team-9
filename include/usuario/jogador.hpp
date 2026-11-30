@@ -81,6 +81,8 @@ public:
     Biblioteca& getBiblioteca();
     const std::vector<Jogador*>& getAmigos() const;
     const std::vector<Trofeu>& getTrofeus() const;
+
+    void jogar() override;
 };
 
 #endif

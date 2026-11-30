@@ -110,3 +110,7 @@
     const std::vector<Trofeu>& Jogador::getTrofeus() const{ 
         return _trofeusConc; 
     }
+
+    void Jogador::jogar()
+{
+}
