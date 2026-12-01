@@ -124,3 +124,6 @@ TipoUsuario Usuario::getTipoUsuario() const {
 const Tema& Usuario::getTema() const {
     return _tema;
 }
+Tema& Usuario::getTema() {
+    return _tema;
+}

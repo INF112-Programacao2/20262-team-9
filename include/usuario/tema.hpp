@@ -39,6 +39,9 @@ public:
     static const std::vector<std::string>& fontesDisponiveis();
     static bool fonteValida(const std::string& fonte);
 
+    static const std::vector<std::string>& coresDisponiveis();
+    static bool corValida(const std::string& cor);
+    
     static const std::vector<std::string>& audiosDisponiveis();
     static bool audioValida(const std::string& audio);
 
