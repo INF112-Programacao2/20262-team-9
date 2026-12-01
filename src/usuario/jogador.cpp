@@ -7,8 +7,10 @@
 #include "../../include/social/notificacao.hpp"
 #include "../../include/social/pedidoAmizade.hpp"
 
-Jogador::Jogador(int id, std::string nome, std::string username, std::string senha, double saldoInicial)
-    : Usuario(id, nome, username, senha, TipoUsuario::Jogador), _saldo(saldoInicial) {}
+Jogador::Jogador(int id, std::string nome, std::string username, std::string senha)
+    : Usuario(id, nome, username, senha, TipoUsuario::Jogador){
+    _saldo = 0.0;
+    }
 
 Jogador::~Jogador() {}
 
@@ -137,6 +139,10 @@ void Jogador::addAmigo(Jogador* amigo) {
 
 double Jogador::getSaldo() const {
     return _saldo;
+}
+
+std::vector<std::string> Jogador::getGenFav(){
+    return _generosFav;
 }
 
 Biblioteca& Jogador::getBiblioteca() {

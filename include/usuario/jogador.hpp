@@ -34,7 +34,7 @@ private:
     std::vector<PedidoAmizade> _pedidosAmizade;
 
 public:
-    Jogador(int id, std::string nome, std::string username, std::string senha, double saldoInicial);
+    Jogador(int id, std::string nome, std::string username, std::string senha);
     ~Jogador() override;
 
     // Associa um novo cartão de crédito à conta
@@ -79,6 +79,7 @@ public:
     void addAmigo(Jogador* amigo);
 
     double getSaldo() const;
+    std::vector<std::string> getGenFav();
     Biblioteca& getBiblioteca();
     const std::vector<Jogador*>& getAmigos() const;
     const std::vector<Trofeu>& getTrofeus() const;
