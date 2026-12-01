@@ -1,32 +1,92 @@
-#ifndef DESENVOLVEDOR_HPP
-#define DESENVOLVEDOR_HPP
+#ifndef JOGADOR_HPP
+#define JOGADOR_HPP
 
 #include <string>
 #include <vector>
 #include "usuario.hpp"
-#include "../item/item.hpp"
+#include "../social/pedidoAmizade.hpp"
+#include "configuracoes.hpp"
+#include "../loja/biblioteca.hpp"
+#include "../loja/cartao.hpp"
+#include "../social/trofeu.hpp"
+#include "../social/notificacao.hpp"
 
-/* Subclasse de Usuario referente a estúdios/criadores de jogos.
-- Interações no Diagrama:
-- - Herda de Usuario (repassando id, nome, username e senha).
-- - Publica e gerencia seus objetos Item na Loja.
+class Item;
+class Avaliacao;
+class PedidoAmizade;
+
+/* Subclasse de Usuario focada no consumidor final (jogar, comprar, interagir).
+ * Interações no Diagrama:
+ * - Herda de Usuario (repassando id, nome, username e senha)[cite: 5].
+ * - Possui Biblioteca, Configuracoes, vetores de Trofeu, Cartao, Notificacao e lista de amigos (Jogador*)[cite: 5].
+ * - Realiza compras na Loja e faz/recebe Emprestimo[cite: 5].
  */
-class Desenvolvedor : public Usuario {
+class Jogador : public Usuario {
 private:
-    std::vector<Item*> _jogosPublicados;
+    double _saldo;
+    std::vector<std::string> _generosFav;
+    std::vector<Trofeu> _trofeusConc;
+    std::vector<Jogador*> _amigos;
+    Biblioteca _biblioteca;
+    std::vector<Cartao> _cartoes;
+    Configuracoes _config;
+    std::vector<Notificacao> _caixaNotif;
+    std::vector<PedidoAmizade> _pedidosAmizade;
 
 public:
-    Desenvolvedor(int id, std::string nome, std::string username, std::string senha);
-    ~Desenvolvedor() override;
+    Jogador(int id, std::string nome, std::string username, std::string senha, double saldoInicial);
+    ~Jogador() override;
 
-    // Insere um novo jogo no catálogo público da Loja
-    void publicarJogo(Item* jogo);
+    // Associa um novo cartão de crédito à conta
+    void addCartao(const Cartao& cartao);
 
-    // Retira um jogo de circulação do catálogo da Loja
-    void removerJogo(Item* jogo);
+    // Descadastra um cartão a partir de seu número
+    void removerCartao(const std::string& numero);
 
-    const std::vector<Item*>& getJogosPublicados() const;
+    // Incrementa a carteira digital com créditos em R$
+    void addSaldo(double valor);
 
+    // Registra gêneros de preferência para motor de recomendação
+    void addGeneroFav(const std::string& genero);
+
+    // Escreve uma avaliação para um jogo que possui
+    Avaliacao avaliarJogo(int nota, const std::string& comentario);
+
+    // Processa a compra de um item da Loja, debitando saldo e adicionando à Biblioteca
+    bool comprarJogo(Item* jogo);
+
+    // Adiciona um troféu conquistado à coleção do perfil
+    void conqTrofeu(const Trofeu& trofeu);
+
+    // Envia solicitação de amizade a outro Jogador
+    void solicitarAmizade(Jogador* amigo);
+
+    // Rejeita pedido de amizade pendente
+    void negarAmizade(PedidoAmizade* pedido);
+
+    // Adiciona o jogador solicitante à lista de amigos
+    void aceitarAmizade(PedidoAmizade* pedido);
+
+    // Exibe a lista de conquistas obtidas
+    void listarTrofeu() const;
+
+    // Recebe e adiciona uma notificação na caixa de entrada
+    void receberNotif(const Notificacao& notif);
+
+    // Recebe e adiciona um pedido de amizade na lista de pedidos
+    void receberPedido(const PedidoAmizade& pedido);
+
+    void addAmigo(Jogador* amigo);
+
+    double getSaldo() const;
+    Biblioteca& getBiblioteca();
+    const std::vector<Jogador*>& getAmigos() const;
+    const std::vector<Trofeu>& getTrofeus() const;
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    // POLIMOSFISMO
     void jogar() override;
 };
 

@@ -1,3 +1,4 @@
+#include <iostream>
 #include <string>
 #include <vector>
 #include "../../include/usuario/jogador.hpp"
@@ -6,111 +7,150 @@
 #include "../../include/social/notificacao.hpp"
 #include "../../include/social/pedidoAmizade.hpp"
 
-    Jogador::Jogador(int id, std::string nome, std::string username, std::string senha, double saldoInicial = 0.0):
-    Usuario(id, nome, username, senha), _saldo(saldoInicial){}
-    Jogador::~Jogador(){}
+Jogador::Jogador(int id, std::string nome, std::string username, std::string senha, double saldoInicial)
+    : Usuario(id, nome, username, senha), _saldo(saldoInicial) {}
 
-    // Associa um novo cartão de crédito à conta
-    void Jogador::addCartao(const Cartao& cartao) {
+Jogador::~Jogador() {}
+
+// Associa um novo cartão de crédito à conta
+void Jogador::addCartao(const Cartao& cartao) {
     _cartoes.push_back(cartao);
 }
 
-    // Descadastra um cartão a partir de seu número
-    void Jogador::removerCartao(const std::string& numero){
-        for(int i=0; i < _cartoes.size(); i++)
-            if(_cartoes[i].getNumero() == numero)
-                _cartoes.erase(_cartoes.begin() + i);
-    }
-
-    // Incrementa a carteira digital com créditos em R$
-    void Jogador::addSaldo(double valor){
-        _saldo += valor;
-    }
-
-    // Registra gêneros de preferência para motor de recomendação
-    void Jogador::addGeneroFav(const std::string& genero){
-        _generosFav.push_back(genero);
-    }
-
-    // Escreve uma avaliação para um jogo que possui
-    Avaliacao Jogador::avaliarJogo(int nota, const std::string& comentario){
-        Avaliacao avaliacao(nota, comentario, this);
-        return avaliacao;
-    }
-
-    // Processa a compra de um item da Loja, debitando saldo e adicionando à Biblioteca
-    bool Jogador::comprarJogo(Item* jogo){
-        if(_saldo - jogo->getPreco() >= 0){
-            _saldo -= jogo->getPreco();
-            _biblioteca.adicionarJogo(jogo);
-            return true;
+// Descadastra um cartão a partir de seu número
+void Jogador::removerCartao(const std::string& numero) {
+    for (auto it = _cartoes.begin(); it != _cartoes.end(); ) {
+        if (it->getNumero() == numero) {
+            it = _cartoes.erase(it);
+        } else {
+            ++it;
         }
-        else
-            return false;
     }
+}
 
-    // Adiciona um troféu conquistado à coleção do perfil
-    void Jogador::conqTrofeu(const Trofeu& trofeu){
-        _trofeusConc.push_back(trofeu);
+// Incrementa a carteira digital com créditos em R$
+void Jogador::addSaldo(double valor) {
+    _saldo += valor;
+}
+
+// Registra gêneros de preferência para motor de recomendação
+void Jogador::addGeneroFav(const std::string& genero) {
+    _generosFav.push_back(genero);
+}
+
+// Escreve uma avaliação para um jogo que possui
+Avaliacao Jogador::avaliarJogo(int nota, const std::string& comentario) {
+    Avaliacao avaliacao(nota, comentario, this);
+    return avaliacao;
+}
+
+// Processa a compra de um item da Loja, debitando saldo e adicionando à Biblioteca
+bool Jogador::comprarJogo(Item* jogo) {
+    if (jogo == nullptr) {
+        return false;
     }
-
-    // Envia solicitação de amizade a outro Jogador
-    void Jogador::solicitarAmizade(Jogador* amigo){
-        PedidoAmizade pedido(this, amigo);
-        amigo->receberPedido(pedido);
+    if (_saldo >= jogo->getPreco()) {
+        _saldo -= jogo->getPreco();
+        _biblioteca.adicionarJogo(jogo);
+        return true;
     }
+    return false;
+}
 
-    // Rejeita pedido de amizade pendente
-    void Jogador::negarAmizade(PedidoAmizade* pedido){
-        for(int i = 0; i < size(_pedidosAmizade); i++)
-            if(_pedidosAmizade[i].getRemetente() == pedido->getRemetente() 
-            && _pedidosAmizade[i].getDestinatario() == pedido->getDestinatario())
-                _pedidosAmizade.erase(_pedidosAmizade.begin() + i);
+// Adiciona um troféu conquistado à coleção do perfil
+void Jogador::conqTrofeu(const Trofeu& trofeu) {
+    _trofeusConc.push_back(trofeu);
+}
+
+// Envia solicitação de amizade a outro Jogador
+void Jogador::solicitarAmizade(Jogador* amigo) {
+    if (amigo == nullptr || amigo == this) {
+        return;
     }
+    PedidoAmizade pedido(this, amigo);
+    amigo->receberPedido(pedido);
+}
 
-    // Adiciona o jogador solicitante à lista de amigos
-    void Jogador::aceitarAmizade(PedidoAmizade* pedido){
-        for(int i = 0; i < size(_pedidosAmizade); i++)
+// Rejeita pedido de amizade pendente
+void Jogador::negarAmizade(PedidoAmizade* pedido) {
+    if (pedido == nullptr) {
+        return;
+    }
+    Jogador* remetente = pedido->getRemetente();
+    Jogador* destinatario = pedido->getDestinatario();
 
-            if(_pedidosAmizade[i].getRemetente() == pedido->getRemetente() 
-               && _pedidosAmizade[i].getDestinatario() == pedido->getDestinatario()){
+    for (auto it = _pedidosAmizade.begin(); it != _pedidosAmizade.end(); ) {
+        if (it->getRemetente() == remetente && it->getDestinatario() == destinatario) {
+            it = _pedidosAmizade.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
 
-                pedido->getRemetente()->addAmigo(pedido->getDestinatario());
-                pedido->getDestinatario()->addAmigo(pedido->getRemetente());
+// Adiciona o jogador solicitante à lista de amigos
+void Jogador::aceitarAmizade(PedidoAmizade* pedido) {
+    if (pedido == nullptr) {
+        return;
+    }
+    Jogador* remetente = pedido->getRemetente();
+    Jogador* destinatario = pedido->getDestinatario();
 
-                _pedidosAmizade.erase(_pedidosAmizade.begin() + i);
+    for (auto it = _pedidosAmizade.begin(); it != _pedidosAmizade.end(); ) {
+        if (it->getRemetente() == remetente && it->getDestinatario() == destinatario) {
+            if (remetente != nullptr && destinatario != nullptr) {
+                remetente->addAmigo(destinatario);
+                destinatario->addAmigo(remetente);
             }
+            it = _pedidosAmizade.erase(it);
+        } else {
+            ++it;
+        }
     }
+}
 
-    // Exibe a lista de conquistas obtidas
-    void Jogador::listarTrofeu() const{}
-
-    // Recebe e adiciona uma notificação na caixa de entrada
-    void Jogador::receberNotif(const Notificacao& notif){
-        _caixaNotif.push_back(notif);
+// Exibe a lista de conquistas obtidas
+void Jogador::listarTrofeu() const {
+    if (_trofeusConc.empty()) {
+        std::cout << "Nenhum trofeu conquistado." << std::endl;
+        return;
     }
-
-    void Jogador::receberPedido(const PedidoAmizade& pedido){
-        _pedidosAmizade.push_back(pedido);
+    for (const auto& trofeu : _trofeusConc) {
+        std::cout << "- " << trofeu.getNome() << std::endl;
     }
+}
 
-    void Jogador::addAmigo(Jogador* amigo){
+// Recebe e adiciona uma notificação na caixa de entrada
+void Jogador::receberNotif(const Notificacao& notif) {
+    _caixaNotif.push_back(notif);
+}
+
+void Jogador::receberPedido(const PedidoAmizade& pedido) {
+    _pedidosAmizade.push_back(pedido);
+}
+
+void Jogador::addAmigo(Jogador* amigo) {
+    if (amigo != nullptr) {
         _amigos.push_back(amigo);
     }
+}
 
-    double Jogador::getSaldo() const { 
-        return _saldo; 
-    }
-    Biblioteca& Jogador::getBiblioteca(){ 
-        return _biblioteca; 
-    }
-    const std::vector<Jogador*>& Jogador::getAmigos() const{ 
-        return _amigos; 
-    }
-    const std::vector<Trofeu>& Jogador::getTrofeus() const{ 
-        return _trofeusConc; 
-    }
+double Jogador::getSaldo() const {
+    return _saldo;
+}
 
-    void Jogador::jogar()
-{
+Biblioteca& Jogador::getBiblioteca() {
+    return _biblioteca;
+}
+
+const std::vector<Jogador*>& Jogador::getAmigos() const {
+    return _amigos;
+}
+
+const std::vector<Trofeu>& Jogador::getTrofeus() const {
+    return _trofeusConc;
+}
+
+void Jogador::jogar() {
+    std::cout << "Iniciando sessao de jogo." << std::endl;
 }
