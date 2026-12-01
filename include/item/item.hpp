@@ -3,7 +3,7 @@
 
 #include <string>
 #include <vector>
-#include "trofeu.hpp"
+#include "../social/trofeu.hpp"
 
 // Declarações antecipadas
 class Desenvolvedor;
@@ -34,20 +34,36 @@ public:
          std::string genero, double preco, int faixaEtaria);
     virtual ~Item();
 
+    // sem cópia, senão as avaliações seriam apagadas duas vezes
+    Item(const Item&) = delete;
+    Item& operator=(const Item&) = delete;
+
     // Exibe no terminal/GUI todas as avaliações recebidas pelo item
     void mostrarAvaliacao() const;
 
     // Adiciona uma nova nota/comentário ao vetor de avaliações
+    // O Item passa a ser dono do ponteiro (use new)
     void adicionarAvaliacao(Avaliacao* av);
 
     // Retorna a nota média baseada nas avaliações recebidas
     double calcularMedia() const;
+
+    void adicionarTrofeu(const Trofeu& trofeu);
 
     // Método polimórfico abstrato: define como o jogo é inicializado
     virtual bool executar() = 0;
 
     int getIdItem() const {
         return idItem; 
+    }
+    Desenvolvedor* getDev() const {
+        return dev;
+    }
+    const std::vector<Avaliacao*>& getAvaliacoes() const {
+        return avaliacoes;
+    }
+    const std::vector<Trofeu>& getListaTrofeus() const {
+        return listaTrofeus;
     }
     std::string getNome() const {
         return nome; 
