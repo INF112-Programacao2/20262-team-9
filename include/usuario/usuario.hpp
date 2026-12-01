@@ -69,6 +69,7 @@ public:
 
     // Retorna referência ao Tema para permitir customização direta
     const Tema& getTema() const;
+    Tema& getTema();
 };
 
 #endif
