@@ -7,8 +7,8 @@
 #include "../../include/social/notificacao.hpp"
 #include "../../include/social/pedidoAmizade.hpp"
 
-Jogador::Jogador(int id, std::string nome, std::string username, std::string senha)
-    : Usuario(id, nome, username, senha, TipoUsuario::Jogador){
+Jogador::Jogador(std::string nome, std::string username, std::string senha)
+    : Usuario(nome, username, senha, TipoUsuario::Jogador){
     _saldo = 0.0;
     }
 

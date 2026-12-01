@@ -16,7 +16,7 @@ private:
     std::vector<Item*> _jogosPublicados;
 
 public:
-    Desenvolvedor(int id, std::string nome, std::string username, std::string senha);
+    Desenvolvedor(std::string nome, std::string username, std::string senha);
     ~Desenvolvedor() override;
 
     // Insere um novo jogo no catálogo público da Loja

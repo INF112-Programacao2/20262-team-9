@@ -34,7 +34,7 @@ private:
     std::vector<PedidoAmizade> _pedidosAmizade;
 
 public:
-    Jogador(int id, std::string nome, std::string username, std::string senha);
+    Jogador(std::string nome, std::string username, std::string senha);
     ~Jogador() override;
 
     // Associa um novo cartão de crédito à conta

@@ -4,8 +4,8 @@
 #include <vector>
 #include <stdexcept>
 
-Desenvolvedor::Desenvolvedor(int id, std::string nome, std::string username, std::string senha)
-    : Usuario(id, nome, username, senha, TipoUsuario::Desenvolvedor) {}
+Desenvolvedor::Desenvolvedor(std::string nome, std::string username, std::string senha)
+    : Usuario(nome, username, senha, TipoUsuario::Desenvolvedor) {}
 
 Desenvolvedor::~Desenvolvedor() {}
 
