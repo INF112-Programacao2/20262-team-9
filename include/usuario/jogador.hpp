@@ -79,7 +79,7 @@ public:
     void addAmigo(Jogador* amigo);
 
     double getSaldo() const;
-    std::vector<std::string> getGenFav();
+    const std::vector<std::string>& getGenFav() const;
     Biblioteca& getBiblioteca();
     const std::vector<Jogador*>& getAmigos() const;
     const std::vector<Trofeu>& getTrofeus() const;

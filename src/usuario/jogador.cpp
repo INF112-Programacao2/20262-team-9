@@ -141,7 +141,7 @@ double Jogador::getSaldo() const {
     return _saldo;
 }
 
-std::vector<std::string> Jogador::getGenFav(){
+const std::vector<std::string>& Jogador::getGenFav() const{
     return _generosFav;
 }
 
