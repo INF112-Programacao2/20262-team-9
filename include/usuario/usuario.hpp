@@ -19,6 +19,7 @@ protected:
     Tema _tema;
 
 public:
+    Usuario();
     Usuario(int idUsuario, std::string nome, std::string username, std::string senha);
     virtual ~Usuario();
 

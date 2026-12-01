@@ -2,8 +2,8 @@
 #include <fstream>
 #include <iostream>
 #include <thread>
-#include "usuario.hpp"
-#include "jogador.hpp"
+//#include "usuario.hpp"
+//#include "jogador.hpp"
 #include <vector>
 
 Usuario *carregarUsuarios()
@@ -42,15 +42,13 @@ Usuario *carregarUsuarios()
 
 void modoTerminal()
 {
-    Jogador u1(1, "joao", "jota", "123", 0.0);
-    std::cout << "CARREGANDO\n"
-              << std::flush;
-    for (int i = 0; i < 3; i++)
-    {
+   /* Jogador u1(1, "joao", "jota", "123",0.0);
+    std::cout << "CARREGANDO\n" << std::flush;
+    for(int i=0; i < 3; i++){
         std::cout << " . " << std::flush;
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
-    std::cout << "\n";
+    std::cout << "\n";*/
 
     while (true)
     {
@@ -77,7 +75,7 @@ void modoGrafico() {}
 
 int main(int argc, char *argv[])
 {
-    std::vector<Usuario> usuarios;
+    //std::vector<Usuario> usuarios;
     if (argc == 3)
     {
         // modo headless
