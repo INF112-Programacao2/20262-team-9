@@ -1,4 +1,5 @@
 #include "../../include/loja/loja.hpp"
+#include "../../include/usuario/jogador.hpp"
 #include <cctype>
 #include <iomanip>
 #include <iostream>
@@ -75,9 +76,20 @@ Item* Loja::buscarJogo(const std::string& nome) const {
 }
 
 // Recomenda itens ao jogador.
-std::vector<Item*> Loja::recomendar(const Jogador*) const {
-    // falta o getGenerosFav() no Jogador
-    return {};
+std::vector<Item*> Loja::recomendar(const Jogador* jogador) const {
+    std::vector<Item*> sugestoes;
+    if (jogador == nullptr) {
+        return sugestoes;
+    }
+    for (Item* jogo : _catalogo) {
+        for (const std::string& genero : jogador->getGenFav()) {
+            if (minusculas(jogo->getGenero()) == minusculas(genero)) {
+                sugestoes.push_back(jogo);
+                break;
+            }
+        }
+    }
+    return sugestoes;
 }
 
 // Adiciona um item ao catálogo.
