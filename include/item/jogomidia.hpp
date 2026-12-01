@@ -14,7 +14,7 @@ public:
               std::string genero, double preco, int faixaEtaria);
     ~JogoMidia() override = default;
 
-    // Sobrescrita polimórfica: valida a presença do disco/mídia física antes de rodar
+    // Semple false, nao jogavel
     bool executar() override;
 };
 

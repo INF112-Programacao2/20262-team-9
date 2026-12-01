@@ -1,10 +1,13 @@
 #include "../../include/item/jogomidia.hpp"
 #include <string>
-#include <vector>
+#include <iostream>
 
 JogoMidia::JogoMidia(int id, Desenvolvedor* dev, std::string nome, double armazenamento,
 std::string genero, double preco, int faixaEtaria)
 :Item(id, dev, nome, armazenamento, genero, preco, faixaEtaria){}
 
-// Executa o jogo usando a mídia física.
-bool JogoMidia::executar(){}
+// Esse tipo de jogo não pode ser jogado.
+bool JogoMidia::executar(){
+    std::cout << nome << " nao e um jogo jogavel." << std::endl;
+    return false;
+}
