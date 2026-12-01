@@ -1,24 +1,67 @@
 #include "../../include/item/item.hpp"
-#include <string>
-#include <vector>
+#include "../../include/social/avaliacao.hpp"
+#include "../../include/usuario/jogador.hpp"
+#include <iostream>
+#include <stdexcept>
 
 // Inicializa os dados do item e define seu estado inicial de empréstimo.
-Item::Item(int id, Desenvolvedor* dev, std::string nome, double armazenamento,std::string genero, double preco, int faixaEtaria)
-    :idItem(id), dev(dev), nome(nome), armazenamento(armazenamento), genero(genero),preco(preco), faixaEtaria(faixaEtaria), emprestado(false){}
-    
-Item::~Item(){}
+Item::Item(int id, Desenvolvedor* dev, std::string nome, double armazenamento,
+           std::string genero, double preco, int faixaEtaria)
+    : idItem(id), dev(dev), nome(nome), armazenamento(armazenamento), genero(genero),
+      preco(preco), faixaEtaria(faixaEtaria), emprestado(false) {
+    if (id <= 0 || dev == nullptr || nome.empty() || genero.empty()) {
+        throw std::invalid_argument("Dados invalidos para criacao do item.");
+    }
+    if (armazenamento <= 0 || preco < 0 || faixaEtaria < 0) {
+        throw std::invalid_argument("Tamanho, preco ou faixa etaria invalidos.");
+    }
+}
+
+Item::~Item() {
+    for (Avaliacao* av : avaliacoes) {
+        delete av;
+    }
+}
 
 // Exibe as avaliações associadas ao item.
-void Item::mostrarAvaliacao() const{
-
+void Item::mostrarAvaliacao() const {
+    if (avaliacoes.empty()) {
+        std::cout << nome << " ainda nao tem avaliacoes." << std::endl;
+        return;
+    }
+    std::cout << "Avaliacoes de " << nome << " (media " << calcularMedia() << "):" << std::endl;
+    for (const Avaliacao* av : avaliacoes) {
+        Jogador* autor = av->getAutor();
+        std::cout << "- " << (autor ? autor->getNome() : "Anonimo") << " | nota "
+                  << av->getNota() << ": " << av->getComentario() << std::endl;
+    }
 }
 
 // Adiciona uma avaliação ao item.
-void Item::adicionarAvaliacao(Avaliacao* av){
-
+void Item::adicionarAvaliacao(Avaliacao* av) {
+    if (av == nullptr) {
+        throw std::invalid_argument("A avaliacao nao pode estar vazia");
+    }
+    for (Avaliacao* existente : avaliacoes) {
+        if (existente == av) {
+            return;
+        }
+    }
+    avaliacoes.push_back(av);
 }
 
 // Calcula a média das avaliações do item.
-double Item::calcularMedia()const {
+double Item::calcularMedia() const {
+    if (avaliacoes.empty()) {
+        return 0.0;
+    }
+    double soma = 0.0;
+    for (const Avaliacao* av : avaliacoes) {
+        soma += av->getNota();
+    }
+    return soma / avaliacoes.size();
+}
 
+void Item::adicionarTrofeu(const Trofeu& trofeu) {
+    listaTrofeus.push_back(trofeu);
 }
