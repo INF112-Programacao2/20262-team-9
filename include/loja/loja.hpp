@@ -26,8 +26,11 @@ public:
     // Retorna uma lista de jogos filtrados por categoria (RPG, Ação, etc.)
     std::vector<Item*> filtrarGenero(const std::string& genero) const;
 
-    // Realiza busca de um jogo por nome aproximado ou ID
+    // Realiza busca de um jogo por nome aproximado
     Item* buscarJogo(const std::string& nome) const;
+    
+    // Realiza busca de um jogo por ID
+    Item* buscarJogo(int id) const;
 
     // Gera lista de sugestões baseada nos gêneros favoritos do Jogador
     std::vector<Item*> recomendar(const Jogador* jogador) const;
