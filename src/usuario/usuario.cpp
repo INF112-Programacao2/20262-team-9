@@ -2,6 +2,10 @@
 #include <stdexcept>
 #include "../../include/usuario/usuario.hpp"
 
+Usuario::Usuario() 
+    : _idUsuario(-1),_nome(""),_username(""),_senha(""),_logado(false),_tema() {
+}
+
 Usuario::Usuario(int idUsuario, std::string nome, std::string username, std::string senha)
     : _idUsuario(idUsuario),
       _nome(nome),
