@@ -21,9 +21,11 @@ Usuario *carregarUsuarios()
     fin.clear();
     fin.seekg(0);
 
-    //Usuario *usuarios = new Usuario[size];
+    Usuario *usuarios = new Usuario[size];
 
     std::string nome;
+
+    
     std::string gastoTexto;
     
     double gasto;
