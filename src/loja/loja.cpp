@@ -1,30 +1,98 @@
 #include "../../include/loja/loja.hpp"
+#include <cctype>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
+
+static std::string minusculas(std::string texto) {
+    for (char& c : texto) {
+        c = std::tolower(static_cast<unsigned char>(c));
+    }
+    return texto;
+}
 
 Loja::Loja(int id): _idLoja(id){}
 Loja::~Loja(){}
 
 // Lista os itens disponíveis no catálogo.
-void Loja::listarJogos() const{
+void Loja::listarJogos() const {
+    if (_catalogo.empty()) {
+        std::cout << "Nenhum jogo na loja." << std::endl;
+        return;
+    }
 
+    std::map<std::string, std::vector<Item*>> porGenero;
+    for (Item* jogo : _catalogo) {
+        porGenero[jogo->getGenero()].push_back(jogo);
+    }
+
+    std::ostringstream saida;
+    saida << std::fixed << std::setprecision(2);
+    for (const auto& grupo : porGenero) {
+        saida << "\n== " << grupo.first << " ==\n";
+        for (const Item* jogo : grupo.second) {
+            saida << "[" << jogo->getIdItem() << "] " << jogo->getNome()
+                  << " | R$ " << jogo->getPreco()
+                  << " | " << jogo->getArmazenamento() << " GB"
+                  << " | " << jogo->getFaixaEtaria() << "+\n";
+        }
+    }
+    std::cout << saida.str() << std::flush;
 }
+
 // Retorna os itens que correspondem ao gênero informado.
-std::vector<Item*> Loja::filtrarGenero(const std::string& genero) const{
-
+std::vector<Item*> Loja::filtrarGenero(const std::string& genero) const {
+    std::vector<Item*> encontrados;
+    for (Item* jogo : _catalogo) {
+        if (minusculas(jogo->getGenero()) == minusculas(genero)) {
+            encontrados.push_back(jogo);
+        }
+    }
+    return encontrados;
 }
+
 // Busca um item pelo nome.
-Item* Loja::buscarJogo(const std::string& nome) const{
-
+Item* Loja::buscarJogo(const std::string& nome) const {
+    if (nome.empty()) {
+        return nullptr;
+    }
+    std::string busca = minusculas(nome);
+    Item* parcial = nullptr;
+    for (Item* jogo : _catalogo) {
+        std::string atual = minusculas(jogo->getNome());
+        if (atual == busca) {
+            return jogo;
+        }
+        if (parcial == nullptr && atual.find(busca) != std::string::npos) {
+            parcial = jogo;
+        }
+    }
+    return parcial;
 }
+
 // Recomenda itens ao jogador.
-std::vector<Item*> Loja::recomendar(const Jogador* Jogador) const{
-
+std::vector<Item*> Loja::recomendar(const Jogador*) const {
+    // falta o getGenerosFav() no Jogador
+    return {};
 }
+
 // Adiciona um item ao catálogo.
-void Loja::adicionarAoCatalogo(Item* jogo){
-
+void Loja::adicionarAoCatalogo(Item* jogo) {
+    if (jogo == nullptr) {
+        throw std::invalid_argument("O jogo nao pode estar vazio");
+    }
+    for (Item* existente : _catalogo) {
+        if (existente->getIdItem() == jogo->getIdItem()) {
+            return;
+        }
+    }
+    _catalogo.push_back(jogo);
 }
+
 const std::vector<Item*>& Loja::getCatalogo() const{
     return _catalogo;
 }
