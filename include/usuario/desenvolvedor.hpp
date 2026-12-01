@@ -4,12 +4,12 @@
 #include <string>
 #include <vector>
 #include "usuario.hpp"
-#include "item.hpp"
+#include "../item/item.hpp"
 
 /* Subclasse de Usuario referente a estúdios/criadores de jogos.
- * Interações no Diagrama:
- * - Herda de Usuario (repassando id, nome, username e senha)[cite: 5].
- * - Publica e gerencia seus objetos Item na Loja[cite: 5].
+- Interações no Diagrama:
+- - Herda de Usuario (repassando id, nome, username e senha).
+- - Publica e gerencia seus objetos Item na Loja.
  */
 class Desenvolvedor : public Usuario {
 private:
@@ -26,6 +26,13 @@ public:
     void removerJogo(Item* jogo);
 
     const std::vector<Item*>& getJogosPublicados() const;
+
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    void jogar() override;
 };
 
 #endif

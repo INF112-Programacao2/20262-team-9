@@ -11,9 +11,9 @@
     Jogador::~Jogador(){}
 
     // Associa um novo cartão de crédito à conta
-    void Jogador::addCartao(const Cartao& cartao){
-        _cartoes[_cartoes.size()] = cartao;
-    }
+    void Jogador::addCartao(const Cartao& cartao) {
+    _cartoes.push_back(cartao);
+}
 
     // Descadastra um cartão a partir de seu número
     void Jogador::removerCartao(const std::string& numero){
