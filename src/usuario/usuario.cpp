@@ -4,20 +4,20 @@
 
 int Usuario::_proximoId = 1;
 
-Usuario::Usuario(int idUsuario, std::string nome, std::string username, std::string senha, TipoUsuario tipoUsuario)
-    : _idUsuario(idUsuario),
+Usuario::Usuario(std::string nome, std::string username, std::string senha, TipoUsuario tipoUsuario)
+    : _idUsuario(_proximoId),
       _nome(nome),
       _username(username),
       _senha(senha),
       _logado(false),
       _tema(),
       _tipoUsuario(tipoUsuario) {
-    if (idUsuario <= 0 || nome.empty() || username.empty() || senha.empty()) {
+    if (-_proximoId <= 0 || nome.empty() || username.empty() || senha.empty()) {
         throw std::invalid_argument("Dados invalidos para criacao do usuario.");
     }
 
-    if (idUsuario >= _proximoId) {
-        _proximoId = idUsuario + 1;
+    if (_idUsuario >= _proximoId) {
+        _proximoId = _idUsuario + 1;
     }
 }
 

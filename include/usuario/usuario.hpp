@@ -28,7 +28,7 @@ private:
     static int _proximoId;
 
 public:
-    Usuario(int idUsuario, std::string nome, std::string username, std::string senha, TipoUsuario tipoUsuario);
+    Usuario(std::string nome, std::string username, std::string senha, TipoUsuario tipoUsuario);
     virtual ~Usuario();
 
     static int gerarId();
