@@ -75,6 +75,16 @@ Item* Loja::buscarJogo(const std::string& nome) const {
     return parcial;
 }
 
+// Busca um item pelo ID.
+Item* Loja::buscarJogo(int id) const {
+    for (Item* jogo : _catalogo) {
+        if (jogo->getIdItem() == id) {
+            return jogo;
+        }
+    }
+    return nullptr;
+}
+
 // Recomenda itens ao jogador.
 std::vector<Item*> Loja::recomendar(const Jogador* jogador) const {
     std::vector<Item*> sugestoes;

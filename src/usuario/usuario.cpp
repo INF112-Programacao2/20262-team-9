@@ -12,7 +12,7 @@ Usuario::Usuario(std::string nome, std::string username, std::string senha, Tipo
       _logado(false),
       _tema(),
       _tipoUsuario(tipoUsuario) {
-    if (-_proximoId <= 0 || nome.empty() || username.empty() || senha.empty()) {
+    if ( nome.empty() || username.empty() || senha.empty()) {
         throw std::invalid_argument("Dados invalidos para criacao do usuario.");
     }
 
