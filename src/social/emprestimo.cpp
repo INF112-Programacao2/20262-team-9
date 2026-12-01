@@ -7,7 +7,7 @@ Emprestimo::Emprestimo(Item* jogo, Jogador* dono, Jogador* receptor, std::tm ini
 Emprestimo::~Emprestimo(){}
 // Inicia o empréstimo do jogo para o jogador receptor.
 bool Emprestimo::emprestar(){
-
+    
 }
 // Finaliza o empréstimo e devolve o jogo ao proprietário.
 bool Emprestimo::devolver(){

@@ -3,7 +3,7 @@
 #include <vector>
 
 Avaliacao::Avaliacao(int nota, std::string comentario, Jogador* autor)
-:_nota(nota), _comentario(comentario), _autor(autor){}
+    :_nota(nota), _comentario(comentario), _autor(autor){}
 Avaliacao::~Avaliacao(){}
 
 // Retorna a nota atribuída.
