@@ -2,8 +2,8 @@
 #include <fstream>
 #include <iostream>
 #include <thread>
-//#include "usuario.hpp"
-//#include "jogador.hpp"
+#include "usuario.hpp"
+#include "jogador.hpp"
 #include <vector>
 
 Usuario *carregarUsuarios()
@@ -21,7 +21,7 @@ Usuario *carregarUsuarios()
     fin.clear();
     fin.seekg(0);
 
-    Usuario *usuarios = new Usuario[size];
+    //Usuario *usuarios = new Usuario[size];
 
     std::string nome;
     std::string gastoTexto;
@@ -42,13 +42,6 @@ Usuario *carregarUsuarios()
 
 void modoTerminal()
 {
-   /* Jogador u1(1, "joao", "jota", "123",0.0);
-    std::cout << "CARREGANDO\n" << std::flush;
-    for(int i=0; i < 3; i++){
-        std::cout << " . " << std::flush;
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-    }
-    std::cout << "\n";*/
 
     while (true)
     {
