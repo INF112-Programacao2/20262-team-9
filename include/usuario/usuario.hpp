@@ -44,6 +44,10 @@ public:
     void logout();
 
     // Método virtual de execução padrão para o perfil
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    // POLIMOSFISMO
+    // POLIMOSFISMO
     virtual void jogar() = 0;
 
     int getIdUsuario() const;
