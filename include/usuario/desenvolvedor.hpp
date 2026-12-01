@@ -27,7 +27,7 @@ public:
 
     const std::vector<Item*>& getJogosPublicados() const;
 
-    // POLIMOSFISMO
+    // ***  POLIMOSFISMO  ***
     void jogar() override;
 };
 

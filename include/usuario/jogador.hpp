@@ -49,9 +49,11 @@ public:
     // Registra gêneros de preferência para motor de recomendação
     void addGeneroFav(const std::string& genero);
 
+    //  *** REUTILIZAVEL ***
     // Escreve uma avaliação para um jogo que possui
     Avaliacao avaliarJogo(int nota, const std::string& comentario);
 
+    //  *** REUTILIZAVEL ***
     // Processa a compra de um item da Loja, debitando saldo e adicionando à Biblioteca
     bool comprarJogo(Item* jogo);
 
@@ -83,11 +85,8 @@ public:
     Biblioteca& getBiblioteca();
     const std::vector<Jogador*>& getAmigos() const;
     const std::vector<Trofeu>& getTrofeus() const;
-    // POLIMOSFISMO
-    // POLIMOSFISMO
-    // POLIMOSFISMO
-    // POLIMOSFISMO
-    // POLIMOSFISMO
+
+    // *** POLIMOSFISMO ***
     void jogar() override;
 };
 
