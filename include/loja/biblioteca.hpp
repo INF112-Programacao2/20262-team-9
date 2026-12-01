@@ -6,8 +6,8 @@
 
 class Item;
 
-/**
- * @brief Gerencia o acervo pessoal do Jogador, separando jogos comprados e instalados.
+/*
+ * Gerencia o acervo pessoal do Jogador, separando jogos comprados e instalados.
  * 
  * Interações no Diagrama:
  * - Pertence a 1 Jogador (Composição/Agregação forte).
@@ -20,6 +20,8 @@ private:
     std::vector<Item*> _jogosInstalados;
 
 public:
+    static constexpr double CAPACIDADE_GB = 500.0;
+
     Biblioteca(int id = 0);
     ~Biblioteca();
 
@@ -34,6 +36,10 @@ public:
     const std::vector<Item*>& getJogosInstalados() const;
     void adicionarJogo(Item* jogo);
     void adicionarAvaliacaoJogo(Item* jogo, Avaliacao* avaliacao);
+
+    bool possui(const Item* jogo) const;
+    double getEspacoUsado() const;
+    double getEspacoLivre() const;
 };
 
 #endif
