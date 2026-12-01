@@ -25,7 +25,6 @@ Usuario *carregarUsuarios()
 
     std::string nome;
 
-    
     std::string gastoTexto;
     
     double gasto;
