@@ -14,9 +14,11 @@ private:
     std::string _fonte;
     std::string _corDetalhe;
     std::string _audios;
+    std::string _corFundo;
 
 public:
-    Tema(int id = 1, std::string fonte = "Default", std::string cor = "Azul", std::string audios = "Padrao");
+    Tema(int id = 1, std::string fonte = "Default", std::string cor = "Azul", std::string audios = "Padrao",
+    std::string corFundo= "Escuro");
     ~Tema() = default;
 
     // Altera a fonte de texto da interface visual
@@ -25,17 +27,23 @@ public:
     void mudarCor(const std::string& novaCor);
     // Atualiza o conjunto de efeitos sonoros de navegação
     void mudarEstSons(const std::string& novoEstilo);
+    //Altera a cor de destaque de fundo da interface
+    void mudarCorFundo(const std::string& novaCorFundo);
 
     int getIdTema() const;
     std::string getFonte() const;
     std::string getCorDetalhe() const;
     std::string getAudios() const;
+    std::string getCorFundo() const;
 
     static const std::vector<std::string>& fontesDisponiveis();
     static bool fonteValida(const std::string& fonte);
 
     static const std::vector<std::string>& audiosDisponiveis();
     static bool audioValida(const std::string& audio);
+
+    static const std::vector<std::string>& coresFundoDisponiveis();
+    static bool corFundoValida(const std::string& corFundo);
 
 };
 
