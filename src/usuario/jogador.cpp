@@ -8,7 +8,7 @@
 #include "../../include/social/pedidoAmizade.hpp"
 
 Jogador::Jogador(int id, std::string nome, std::string username, std::string senha, double saldoInicial)
-    : Usuario(id, nome, username, senha), _saldo(saldoInicial) {}
+    : Usuario(id, nome, username, senha, TipoUsuario::Jogador), _saldo(saldoInicial) {}
 
 Jogador::~Jogador() {}
 

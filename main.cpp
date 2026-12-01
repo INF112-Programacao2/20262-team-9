@@ -6,10 +6,11 @@
 #include "jogador.hpp"
 #include <vector>
 
-Usuario *carregarUsuarios()
+
+std::vector<std::unique_ptr<Usuario>> carregarUsuarios()
 {
+    std::vector<std::unique_ptr<Usuario>> usuarios;
     std::ifstream fin("usuarios.txt");
-    std::ofstream fout("usuarios.txt");
 
     int size = 0;
     std::string line;

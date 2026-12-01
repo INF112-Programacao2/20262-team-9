@@ -4,6 +4,11 @@
 #include <string>
 #include "tema.hpp"
 
+enum class TipoUsuario {
+    Jogador,
+    Desenvolvedor
+};
+
 /* Classe base abstrata que representa qualquer conta cadastrada no console. 
  * Interações no Diagrama:
  * - Classe pai (Herança) de Jogador e Desenvolvedor.
@@ -17,11 +22,16 @@ protected:
     std::string _senha;
     bool _logado;
     Tema _tema;
+    TipoUsuario _tipoUsuario;
+
+private:
+    static int _proximoId;
 
 public:
-    Usuario();
-    Usuario(int idUsuario, std::string nome, std::string username, std::string senha);
+    Usuario(int idUsuario, std::string nome, std::string username, std::string senha, TipoUsuario tipoUsuario);
     virtual ~Usuario();
+
+    static int gerarId();
 
     // Inicializa as estruturas do perfil no sistema
     void criarPerfil();
@@ -55,6 +65,7 @@ public:
     std::string getNome() const;
     std::string getUsername() const;
     bool isLogado() const;
+    TipoUsuario getTipoUsuario() const;
 
     // Retorna referência ao Tema para permitir customização direta
     const Tema& getTema() const;
