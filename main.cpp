@@ -1,254 +1,518 @@
+#include <algorithm>
+#include <ctime>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <map>
-#include <memory>
 #include <sstream>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
-#include "biblioteca.hpp"
-#include "desenvolvedor.hpp"
-#include "item.hpp"
-#include "jogador.hpp"
-#include "jogojogavel.hpp"
-#include "loja.hpp"
-#include "usuario.hpp"
+#include "include/item/item.hpp"
+#include "include/item/jogojogavel.hpp"
+#include "include/item/jogomidia.hpp"
+#include "include/loja/biblioteca.hpp"
+#include "include/loja/cartao.hpp"
+#include "include/loja/loja.hpp"
+#include "include/social/avaliacao.hpp"
+#include "include/social/emprestimo.hpp"
+#include "include/social/notificacao.hpp"
+#include "include/social/pedidoAmizade.hpp"
+#include "include/social/trofeu.hpp"
+#include "include/usuario/desenvolvedor.hpp"
+#include "include/usuario/jogador.hpp"
+#include "include/usuario/usuario.hpp"
 
-void executarModoHeadless(const std::string& arquivoEntrada, const std::string& arquivoSaida) {
-    std::ifstream fin(arquivoEntrada);
-    if (!fin.is_open()) {
-        std::cerr << "Erro ao abrir arquivo de entrada: " << arquivoEntrada << std::endl;
+// Substitui underscores (_) por espacos para permitir textos multi-palavra no arquivo
+static std::string formatarTexto(std::string texto) {
+    std::replace(texto.begin(), texto.end(), '_', ' ');
+    return texto;
+}
+
+void executarModoHeadless(const std::string& caminhoEntrada, const std::string& caminhoSaida) {
+    std::ifstream in(caminhoEntrada);
+    if (!in.is_open()) {
+        std::cerr << "Erro ao abrir arquivo de entrada: " << caminhoEntrada << std::endl;
         return;
     }
 
-    std::ofstream fout(arquivoSaida);
-    if (!fout.is_open()) {
-        std::cerr << "Erro ao abrir arquivo de saida: " << arquivoSaida << std::endl;
+    std::ofstream out(caminhoSaida);
+    if (!out.is_open()) {
+        std::cerr << "Erro ao criar arquivo de saida: " << caminhoSaida << std::endl;
         return;
     }
 
-    // Redireciona std::cout para o arquivo de saida (captura tambem Loja::listarJogos)
-    std::streambuf* coutOriginal = std::cout.rdbuf(fout.rdbuf());
-    std::cout << std::fixed << std::setprecision(2);
+    out << std::fixed << std::setprecision(2);
+    out << "=========================================================\n";
+    out << "   SIMULADOR DE CONSOLE DE VIDEOGAMES - RELATORIO BATCH  \n";
+    out << "=========================================================\n\n";
 
-    Loja loja(1);
-    std::map<int, std::unique_ptr<Jogador>> jogadores;
-    std::map<int, std::unique_ptr<Desenvolvedor>> desenvolvedores;
-    std::map<int, std::unique_ptr<Item>> catalogoItens;
+    Loja loja;
+    std::vector<Jogador*> jogadores;
+    std::vector<Desenvolvedor*> devs;
+    std::vector<Item*> jogosCadastrados;
+    std::vector<PedidoAmizade*> pedidosAmizade;
+    std::vector<Emprestimo*> emprestimos;
+
+    auto buscarJogador = [&](int id) -> Jogador* {
+        for (auto* j : jogadores) {
+            if (j->getIdUsuario() == id) return j;
+        }
+        return nullptr;
+    };
+
+    auto buscarDev = [&](int id) -> Desenvolvedor* {
+        for (auto* d : devs) {
+            if (d->getIdUsuario() == id) return d;
+        }
+        return nullptr;
+    };
+
+    auto buscarJogo = [&](int id) -> Item* {
+        for (auto* item : jogosCadastrados) {
+            if (item->getIdItem() == id) return item;
+        }
+        return nullptr;
+    };
 
     std::string linha;
-    while (std::getline(fin, linha)) {
-        // Remove \r caso o arquivo tenha sido criado no Windows
-        if (!linha.empty() && linha.back() == '\r') {
-            linha.pop_back();
-        }
-        // Ignora linhas vazias ou comentarios iniciados com #
-        if (linha.empty() || linha[0] == '#') {
-            continue;
-        }
+    int numeroLinha = 0;
+
+    while (std::getline(in, linha)) {
+        numeroLinha++;
+        if (linha.empty() || linha[0] == '#') continue;
 
         std::istringstream iss(linha);
         std::string comando;
         iss >> comando;
+        if (comando.empty()) continue;
 
-        try {
-            if (comando == "CRIAR_JOGADOR") {
-                int id;
-                std::string nome, username, senha;
-                double saldo;
-                iss >> id >> nome >> username >> senha >> saldo;
-
-                auto jog = std::make_unique<Jogador>(nome, username, senha);
-                jog->addSaldo(saldo);
-                jogadores[id] = std::move(jog);
-                std::cout << "[OK] Jogador criado: " << nome << " (ID " << id
-                          << ") | Saldo: R$ " << saldo << "\n";
-
-            } else if (comando == "CRIAR_DEV") {
-                int id;
-                std::string nome, username, senha;
-                iss >> id >> nome >> username >> senha;
-
-                desenvolvedores[id] = std::make_unique<Desenvolvedor>(nome, username, senha);
-                std::cout << "[OK] Desenvolvedor criado: " << nome << " (ID " << id << ")\n";
-
-            } else if (comando == "CADASTRAR_JOGO") {
-                int idJogo, idDev, faixaEtaria;
-                std::string nome, genero;
-                double armazenamento, preco;
-                iss >> idJogo >> idDev >> nome >> armazenamento >> genero >> preco >> faixaEtaria;
-
-                if (desenvolvedores.find(idDev) == desenvolvedores.end()) {
-                    throw std::invalid_argument("Desenvolvedor nao encontrado.");
+        if (comando == "CRIAR_JOGADOR") {
+            std::string nome, username, senha;
+            double saldo = 0.0;
+            if (iss >> nome >> username >> senha >> saldo) {
+                auto* j = new Jogador(formatarTexto(nome), username, senha);
+                if (saldo > 0.0) {
+                    j->addSaldo(saldo);
                 }
-
-                Desenvolvedor* dev = desenvolvedores[idDev].get();
-                auto jogo = std::make_unique<JogoJogavel>(idJogo, dev, nome, armazenamento, genero, preco, faixaEtaria);
-                Item* ptrJogo = jogo.get();
-
-                dev->publicarJogo(ptrJogo);
-                loja.adicionarAoCatalogo(ptrJogo);
-                catalogoItens[idJogo] = std::move(jogo);
-
-                std::cout << "[OK] Jogo cadastrado: " << nome << " (ID " << idJogo
-                          << ") por " << dev->getNome() << "\n";
-
-            } else if (comando == "LISTAR_JOGOS") {
-                std::cout << "\n--- CATALOGO DA LOJA ---";
-                loja.listarJogos();
-                std::cout << "------------------------\n";
-
-            } else if (comando == "BUSCAR_NOME") {
-                std::string termo;
-                iss >> termo;
-                Item* encontrado = loja.buscarJogo(termo);
-                if (encontrado != nullptr) {
-                    std::cout << "[BUSCA] Encontrado: [" << encontrado->getIdItem() << "] "
-                              << encontrado->getNome() << " | R$ " << encontrado->getPreco() << "\n";
-                } else {
-                    std::cout << "[BUSCA] Nenhum jogo encontrado para: " << termo << "\n";
-                }
-
-            } else if (comando == "FILTRAR_GENERO") {
-                std::string genero;
-                iss >> genero;
-                std::vector<Item*> lista = loja.filtrarGenero(genero);
-                std::cout << "[FILTRO " << genero << "] " << lista.size() << " jogo(s):\n";
-                for (const Item* item : lista) {
-                    std::cout << "  - [" << item->getIdItem() << "] " << item->getNome()
-                              << " (R$ " << item->getPreco() << ")\n";
-                }
-
-            } else if (comando == "ADICIONAR_SALDO") {
-                int idJog;
-                double valor;
-                iss >> idJog >> valor;
-                if (jogadores.find(idJog) == jogadores.end()) {
-                    throw std::invalid_argument("Jogador nao encontrado.");
-                }
-                jogadores[idJog]->addSaldo(valor);
-                std::cout << "[SALDO] Jogador " << jogadores[idJog]->getNome()
-                          << " adicionou R$ " << valor
-                          << " | Novo saldo: R$ " << jogadores[idJog]->getSaldo() << "\n";
-
-            } else if (comando == "COMPRAR_JOGO") {
-                int idJog, idJogo;
-                iss >> idJog >> idJogo;
-                if (jogadores.find(idJog) == jogadores.end() || catalogoItens.find(idJogo) == catalogoItens.end()) {
-                    throw std::invalid_argument("Jogador ou jogo invalido.");
-                }
-                Jogador* jog = jogadores[idJog].get();
-                Item* jogo = catalogoItens[idJogo].get();
-
-                if (jog->comprarJogo(jogo)) {
-                    std::cout << "[COMPRA] " << jog->getNome() << " comprou " << jogo->getNome()
-                              << " | Saldo restante: R$ " << jog->getSaldo() << "\n";
-                } else {
-                    std::cout << "[COMPRA FALHOU] " << jog->getNome() << " nao conseguiu comprar "
-                              << jogo->getNome() << " (Saldo: R$ " << jog->getSaldo()
-                              << " / Preco: R$ " << jogo->getPreco() << ")\n";
-                }
-
-            } else if (comando == "LISTAR_BIBLIOTECA") {
-                int idJog;
-                iss >> idJog;
-                if (jogadores.find(idJog) == jogadores.end()) {
-                    throw std::invalid_argument("Jogador nao encontrado.");
-                }
-                Jogador* jog = jogadores[idJog].get();
-                Biblioteca& bib = jog->getBiblioteca();
-
-                std::cout << "\n--- BIBLIOTECA DE " << jog->getNome() << " ---\n";
-                std::cout << "Espaco: " << bib.getEspacoUsado() << " / "
-                          << Biblioteca::CAPACIDADE_GB << " GB (Livre: "
-                          << bib.getEspacoLivre() << " GB)\n";
-                std::cout << "Adquiridos (" << bib.getJogosAdquiridos().size() << "): ";
-                for (const Item* j : bib.getJogosAdquiridos()) {
-                    std::cout << j->getNome() << " ";
-                }
-                std::cout << "\nInstalados (" << bib.getJogosInstalados().size() << "): ";
-                for (const Item* j : bib.getJogosInstalados()) {
-                    std::cout << j->getNome() << " (" << j->getArmazenamento() << " GB) ";
-                }
-                std::cout << "\n-----------------------------\n";
-
-            } else if (comando == "INSTALAR_JOGO") {
-                int idJog, idJogo;
-                iss >> idJog >> idJogo;
-                if (jogadores.find(idJog) == jogadores.end() || catalogoItens.find(idJogo) == catalogoItens.end()) {
-                    throw std::invalid_argument("Jogador ou jogo invalido.");
-                }
-                Jogador* jog = jogadores[idJog].get();
-                Item* jogo = catalogoItens[idJogo].get();
-
-                if (jog->getBiblioteca().instalar(jogo)) {
-                    std::cout << "[INSTALAR] " << jogo->getNome() << " instalado para " << jog->getNome() << "\n";
-                } else {
-                    std::cout << "[INSTALAR FALHOU] Nao foi possivel instalar " << jogo->getNome()
-                              << " (ja instalado, nao adquirido ou sem espaco)\n";
-                }
-
-            } else if (comando == "DESINSTALAR_JOGO") {
-                int idJog, idJogo;
-                iss >> idJog >> idJogo;
-                if (jogadores.find(idJog) == jogadores.end() || catalogoItens.find(idJogo) == catalogoItens.end()) {
-                    throw std::invalid_argument("Jogador ou jogo invalido.");
-                }
-                Jogador* jog = jogadores[idJog].get();
-                Item* jogo = catalogoItens[idJogo].get();
-
-                if (jog->getBiblioteca().desinstalar(jogo)) {
-                    std::cout << "[DESINSTALAR] " << jogo->getNome() << " desinstalado de " << jog->getNome() << "\n";
-                } else {
-                    std::cout << "[DESINSTALAR FALHOU] " << jogo->getNome() << " nao estava instalado\n";
-                }
-
+                jogadores.push_back(j);
+                out << "[OK] Jogador criado [ID " << j->getIdUsuario() << "]: "
+                    << j->getNome() << " (@" << j->getUsername()
+                    << ") | Saldo: R$ " << j->getSaldo() << "\n";
             } else {
-                std::cout << "[AVISO] Comando desconhecido: " << comando << "\n";
+                out << "[ERRO L" << numeroLinha << "] Sintaxe: CRIAR_JOGADOR <nome> <username> <senha> <saldo>\n";
             }
-        } catch (const std::exception& e) {
-            std::cout << "[ERRO] Comando '" << comando << "': " << e.what() << "\n";
+
+        } else if (comando == "CRIAR_DEV") {
+            std::string nome, username, senha;
+            if (iss >> nome >> username >> senha) {
+                auto* d = new Desenvolvedor(formatarTexto(nome), username, senha);
+                devs.push_back(d);
+                out << "[OK] Desenvolvedor criado [ID " << d->getIdUsuario() << "]: "
+                    << d->getNome() << " (@" << d->getUsername() << ")\n";
+            } else {
+                out << "[ERRO L" << numeroLinha << "] Sintaxe: CRIAR_DEV <nome> <username> <senha>\n";
+            }
+
+        } else if (comando == "CADASTRAR_JOGO") {
+            int idJogo, idDev, classificacao;
+            std::string titulo, genero, tipoMidia = "DIGITAL";
+            double tamanhoGB, preco;
+            if (iss >> idJogo >> idDev >> titulo >> tamanhoGB >> genero >> preco >> classificacao) {
+                iss >> tipoMidia; // opcional: DIGITAL (padrao) ou FISICA
+                Desenvolvedor* dev = buscarDev(idDev);
+                if (!dev) {
+                    out << "[ERRO L" << numeroLinha << "] Desenvolvedor ID " << idDev << " nao encontrado.\n";
+                } else if (buscarJogo(idJogo)) {
+                    out << "[ERRO L" << numeroLinha << "] Jogo ID " << idJogo << " ja cadastrado.\n";
+                } else {
+                    std::string tituloFmt = formatarTexto(titulo);
+                    std::string generoFmt = formatarTexto(genero);
+                    Item* jogo = nullptr;
+                    if (tipoMidia == "FISICA") {
+                        jogo = new JogoMidia(idJogo, dev, tituloFmt, tamanhoGB, generoFmt, preco, classificacao);
+                    } else {
+                        jogo = new JogoJogavel(idJogo, dev, tituloFmt, tamanhoGB, generoFmt, preco, classificacao);
+                    }
+                    jogosCadastrados.push_back(jogo);
+                    dev->publicarJogo(jogo);
+                    loja.adicionarAoCatalogo(jogo);
+                    out << "[OK] Jogo [" << tipoMidia << "] cadastrado: " << tituloFmt
+                        << " (ID " << idJogo << ", R$ " << preco << ", " << tamanhoGB
+                        << " GB) por " << dev->getNome() << "\n";
+                }
+            } else {
+                out << "[ERRO L" << numeroLinha << "] Sintaxe: CADASTRAR_JOGO <idJogo> <idDev> <titulo> <tamanhoGB> <genero> <preco> <classificacao> [DIGITAL|FISICA]\n";
+            }
+
+        } else if (comando == "CADASTRAR_CARTAO") {
+            int idJogador;
+            std::string numero, titular;
+            if (iss >> idJogador >> numero >> titular) {
+                Jogador* j = buscarJogador(idJogador);
+                if (!j) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ID " << idJogador << " nao encontrado.\n";
+                } else {
+                    Cartao c(numero, formatarTexto(titular));
+                    j->addCartao(c);
+                    std::string finalNum = numero.size() >= 4 ? numero.substr(numero.size() - 4) : numero;
+                    out << "[OK] Cartao final " << finalNum << " vinculado a " << j->getNome() << "\n";
+                }
+            } else {
+                out << "[ERRO L" << numeroLinha << "] Sintaxe: CADASTRAR_CARTAO <idJogador> <numero> <titular>\n";
+            }
+
+        } else if (comando == "ADICIONAR_SALDO") {
+            int idJogador;
+            double valor;
+            if (iss >> idJogador >> valor) {
+                Jogador* j = buscarJogador(idJogador);
+                if (!j) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ID " << idJogador << " nao encontrado.\n";
+                } else if (valor <= 0.0) {
+                    out << "[ERRO L" << numeroLinha << "] Valor de recarga deve ser positivo.\n";
+                } else {
+                    j->addSaldo(valor);
+                    out << "[OK] Saldo de " << j->getNome() << " atualizado para R$ " << j->getSaldo() << "\n";
+                }
+            }
+
+        } else if (comando == "ADD_GENERO_FAV") {
+            int idJogador;
+            std::string genero;
+            if (iss >> idJogador >> genero) {
+                Jogador* j = buscarJogador(idJogador);
+                if (!j) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ID " << idJogador << " nao encontrado.\n";
+                } else {
+                    std::string genFmt = formatarTexto(genero);
+                    j->addGeneroFav(genFmt);
+                    out << "[OK] Genero favorito \"" << genFmt << "\" adicionado para " << j->getNome() << "\n";
+                }
+            }
+
+        } else if (comando == "LISTAR_JOGOS") {
+            out << "--- CATALOGO DA LOJA (" << loja.getCatalogo().size() << " item(ns)) ---\n";
+            for (const auto* item : loja.getCatalogo()) {
+                out << "  * [" << item->getIdItem() << "] " << item->getNome()
+                    << " | Genero: " << item->getGenero()
+                    << " | Preco: R$ " << item->getPreco()
+                    << " | Nota Media: " << item->calcularMedia()
+                    << (item->isEmprestado() ? " [EMPRESTADO]" : "") << "\n";
+            }
+
+        } else if (comando == "BUSCAR_NOME") {
+            std::string termo;
+            if (iss >> termo) {
+                std::string termoFmt = formatarTexto(termo);
+                Item* encontrado = loja.buscarJogo(termoFmt);
+                if (encontrado) {
+                    out << "--- BUSCA POR NOME: \"" << termoFmt << "\" ---\n";
+                    out << "  * [" << encontrado->getIdItem() << "] " << encontrado->getNome()
+                        << " - R$ " << encontrado->getPreco() << "\n";
+                } else {
+                    out << "--- BUSCA POR NOME: \"" << termoFmt << "\" (nenhum encontrado) ---\n";
+                }
+            }
+
+        } else if (comando == "FILTRAR_GENERO") {
+            std::string genero;
+            if (iss >> genero) {
+                std::string generoFmt = formatarTexto(genero);
+                auto resultados = loja.filtrarGenero(generoFmt);
+                out << "--- FILTRO POR GENERO: \"" << generoFmt << "\" (" << resultados.size() << " encontrado(s)) ---\n";
+                for (const auto* item : resultados) {
+                    out << "  * [" << item->getIdItem() << "] " << item->getNome()
+                        << " - R$ " << item->getPreco() << "\n";
+                }
+            }
+
+        } else if (comando == "RECOMENDAR") {
+            int idJogador;
+            if (iss >> idJogador) {
+                Jogador* j = buscarJogador(idJogador);
+                if (!j) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ID " << idJogador << " nao encontrado.\n";
+                } else {
+                    auto recs = loja.recomendar(j);
+                    out << "--- RECOMENDACOES PARA " << j->getNome() << " (" << recs.size() << " jogo(s)) ---\n";
+                    for (const auto* item : recs) {
+                        out << "  * [" << item->getIdItem() << "] " << item->getNome()
+                            << " (" << item->getGenero() << ") - R$ " << item->getPreco() << "\n";
+                    }
+                }
+            }
+
+        } else if (comando == "COMPRAR_JOGO") {
+            int idJogador, idJogo;
+            if (iss >> idJogador >> idJogo) {
+                Jogador* j = buscarJogador(idJogador);
+                Item* jogo = buscarJogo(idJogo);
+                if (!j || !jogo) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ou jogo inexistente.\n";
+                } else if (j->getBiblioteca().possui(jogo)) {
+                    out << "[AVISO] " << j->getNome() << " ja possui " << jogo->getNome() << ".\n";
+                } else if (j->comprarJogo(jogo)) {
+                    out << "[OK] " << j->getNome() << " comprou " << jogo->getNome()
+                        << " | Saldo restante: R$ " << j->getSaldo() << "\n";
+                } else {
+                    out << "[FALHA] Compra negada para " << j->getNome() << " em " << jogo->getNome()
+                        << " (Saldo atual: R$ " << j->getSaldo() << " | Preco: R$ " << jogo->getPreco() << ")\n";
+                }
+            }
+
+        } else if (comando == "INSTALAR_JOGO") {
+            int idJogador, idJogo;
+            if (iss >> idJogador >> idJogo) {
+                Jogador* j = buscarJogador(idJogador);
+                Item* jogo = buscarJogo(idJogo);
+                if (!j || !jogo) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ou jogo inexistente.\n";
+                } else if (j->getBiblioteca().instalar(jogo)) {
+                    out << "[OK] " << jogo->getNome() << " instalado para " << j->getNome()
+                        << " | SSD usado: " << j->getBiblioteca().getEspacoUsado()
+                        << "/" << Biblioteca::CAPACIDADE_GB << " GB\n";
+                } else {
+                    out << "[FALHA] Nao foi possivel instalar " << jogo->getNome()
+                        << " (nao adquirido, ja instalado ou sem espaco em disco).\n";
+                }
+            }
+
+        } else if (comando == "DESINSTALAR_JOGO") {
+            int idJogador, idJogo;
+            if (iss >> idJogador >> idJogo) {
+                Jogador* j = buscarJogador(idJogador);
+                Item* jogo = buscarJogo(idJogo);
+                if (!j || !jogo) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ou jogo inexistente.\n";
+                } else if (j->getBiblioteca().desinstalar(jogo)) {
+                    out << "[OK] " << jogo->getNome() << " desinstalado para " << j->getNome()
+                        << " | SSD usado: " << j->getBiblioteca().getEspacoUsado()
+                        << "/" << Biblioteca::CAPACIDADE_GB << " GB\n";
+                } else {
+                    out << "[FALHA] " << jogo->getNome() << " nao estava instalado.\n";
+                }
+            }
+
+        } else if (comando == "EXECUTAR_JOGO") {
+            int idJogador, idJogo;
+            if (iss >> idJogador >> idJogo) {
+                Jogador* j = buscarJogador(idJogador);
+                Item* jogo = buscarJogo(idJogo);
+                if (!j || !jogo) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ou jogo inexistente.\n";
+                } else if (!j->getBiblioteca().possui(jogo)) {
+                    out << "[FALHA] " << j->getNome() << " nao possui " << jogo->getNome() << ".\n";
+                } else {
+                    std::streambuf* coutOriginal = std::cout.rdbuf(nullptr);
+                    bool executou = jogo->executar();
+                    std::cout.rdbuf(coutOriginal);
+
+                    if (executou) {
+                        out << "[OK] " << j->getNome() << " iniciou a execucao de " << jogo->getNome() << "\n";
+                    } else {
+                        out << "[FALHA] " << jogo->getNome() << " nao pode ser executado diretamente (midia fisica).\n";
+                    }
+                }
+            }
+
+        } else if (comando == "ENVIAR_AMIZADE") {
+            int idRemetente, idDestinatario;
+            if (iss >> idRemetente >> idDestinatario) {
+                Jogador* rem = buscarJogador(idRemetente);
+                Jogador* dest = buscarJogador(idDestinatario);
+                if (!rem || !dest || rem == dest) {
+                    out << "[ERRO L" << numeroLinha << "] Jogadores invalidos para pedido de amizade.\n";
+                } else {
+                    rem->solicitarAmizade(dest);
+                    auto* pedido = new PedidoAmizade(rem, dest);
+                    pedidosAmizade.push_back(pedido);
+                    out << "[OK] Pedido de amizade enviado de " << rem->getNome() << " para " << dest->getNome() << "\n";
+                }
+            }
+
+        } else if (comando == "ACEITAR_AMIZADE") {
+            int idRemetente, idDestinatario;
+            if (iss >> idRemetente >> idDestinatario) {
+                Jogador* rem = buscarJogador(idRemetente);
+                Jogador* dest = buscarJogador(idDestinatario);
+                PedidoAmizade* alvo = nullptr;
+                for (auto* p : pedidosAmizade) {
+                    if (p->getRemetente() == rem && p->getDestinatario() == dest) {
+                        alvo = p;
+                        break;
+                    }
+                }
+                if (!alvo) {
+                    out << "[FALHA] Nenhum pedido de amizade encontrado entre os jogadores.\n";
+                } else {
+                    dest->aceitarAmizade(alvo);
+                    out << "[OK] " << dest->getNome() << " e " << rem->getNome() << " agora sao amigos!\n";
+                }
+            }
+
+        } else if (comando == "EMPRESTAR_JOGO") {
+            int idDono, idReceptor, idJogo;
+            if (iss >> idDono >> idReceptor >> idJogo) {
+                Jogador* dono = buscarJogador(idDono);
+                Jogador* receptor = buscarJogador(idReceptor);
+                Item* jogo = buscarJogo(idJogo);
+                if (!dono || !receptor || !jogo) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ou jogo inexistente para emprestimo.\n";
+                } else {
+                    std::time_t agora = std::time(nullptr);
+                    std::tm inicio = *std::localtime(&agora);
+                    std::tm fim = inicio;
+                    fim.tm_mday += 7;
+                    auto* emp = new Emprestimo(jogo, dono, receptor, inicio, fim);
+                    if (emp->emprestar()) {
+                        emprestimos.push_back(emp);
+                        out << "[OK] " << dono->getNome() << " emprestou " << jogo->getNome()
+                            << " para " << receptor->getNome() << "\n";
+                    } else {
+                        delete emp;
+                        out << "[FALHA] Emprestimo recusado (verifique amizade, posse do jogo ou se ja esta emprestado).\n";
+                    }
+                }
+            }
+
+        } else if (comando == "DEVOLVER_JOGO") {
+            int idDono, idReceptor, idJogo;
+            if (iss >> idDono >> idReceptor >> idJogo) {
+                Jogador* dono = buscarJogador(idDono);
+                Jogador* receptor = buscarJogador(idReceptor);
+                Item* jogo = buscarJogo(idJogo);
+                Emprestimo* alvo = nullptr;
+                for (auto* e : emprestimos) {
+                    if (e->getDono() == dono && e->getReceptor() == receptor && e->getJogoEmprestado() == jogo) {
+                        alvo = e;
+                        break;
+                    }
+                }
+                if (alvo && alvo->devolver()) {
+                    out << "[OK] " << receptor->getNome() << " devolveu " << jogo->getNome()
+                        << " para " << dono->getNome() << "\n";
+                } else {
+                    out << "[FALHA] Nao foi possivel concluir a devolucao.\n";
+                }
+            }
+
+        } else if (comando == "AVALIAR_JOGO") {
+            int idJogador, idJogo, nota;
+            std::string comentario;
+            if (iss >> idJogador >> idJogo >> nota >> comentario) {
+                Jogador* j = buscarJogador(idJogador);
+                Item* jogo = buscarJogo(idJogo);
+                if (!j || !jogo) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ou jogo inexistente.\n";
+                } else if (!j->getBiblioteca().possui(jogo)) {
+                    out << "[FALHA] " << j->getNome() << " precisa possuir " << jogo->getNome() << " para avaliar.\n";
+                } else {
+                    std::string comFmt = formatarTexto(comentario);
+                    auto* av = new Avaliacao(nota, comFmt, j);
+                    jogo->adicionarAvaliacao(av);
+                    out << "[OK] " << j->getNome() << " avaliou " << jogo->getNome()
+                        << " com nota " << nota << "/5: \"" << comFmt << "\"\n";
+                }
+            }
+
+        } else if (comando == "DESBLOQUEAR_TROFEU") {
+            int idJogador, idJogo;
+            std::string nomeTrofeu, descTrofeu, objetivo;
+            if (iss >> idJogador >> idJogo >> nomeTrofeu >> descTrofeu >> objetivo) {
+                Jogador* j = buscarJogador(idJogador);
+                Item* jogo = buscarJogo(idJogo);
+                if (!j || !jogo) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ou jogo inexistente.\n";
+                } else {
+                    std::string nomeFmt = formatarTexto(nomeTrofeu);
+                    std::string descFmt = formatarTexto(descTrofeu);
+                    std::string objFmt = formatarTexto(objetivo);
+                    Trofeu t(nomeFmt, descFmt, objFmt);
+                    jogo->adicionarTrofeu(t);
+                    j->conqTrofeu(t);
+                    j->receberNotif(Notificacao("Trofeu desbloqueado em " + jogo->getNome() + ": " + nomeFmt));
+                    out << "[OK] Trofeu \"" << nomeFmt << "\" desbloqueado por " << j->getNome() << "\n";
+                }
+            }
+
+        } else if (comando == "MUDAR_TEMA") {
+            int idUsuario;
+            std::string corDetalhe, corFundo;
+            if (iss >> idUsuario >> corDetalhe >> corFundo) {
+                Usuario* u = buscarJogador(idUsuario);
+                if (!u) u = buscarDev(idUsuario);
+                if (!u) {
+                    out << "[ERRO L" << numeroLinha << "] Usuario ID " << idUsuario << " nao encontrado.\n";
+                } else {
+                    u->getTema().mudarCor(corDetalhe);
+                    u->getTema().mudarCorFundo(corFundo);
+                    out << "[OK] Tema de " << u->getNome() << " atualizado (Detalhe: "
+                        << u->getTema().getCorDetalhe() << ", Fundo: "
+                        << u->getTema().getCorFundo() << ")\n";
+                }
+            }
+
+        } else if (comando == "LISTAR_BIBLIOTECA") {
+            int idJogador;
+            if (iss >> idJogador) {
+                Jogador* j = buscarJogador(idJogador);
+                if (!j) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ID " << idJogador << " nao encontrado.\n";
+                } else {
+                    const auto& instalados = j->getBiblioteca().getJogosInstalados();
+                    out << "--- BIBLIOTECA DE " << j->getNome() << " ("
+                        << j->getBiblioteca().getEspacoUsado() << "/"
+                        << Biblioteca::CAPACIDADE_GB << " GB) ---\n";
+                    for (const auto* item : j->getBiblioteca().getJogosAdquiridos()) {
+                        bool inst = std::find(instalados.begin(), instalados.end(), item) != instalados.end();
+                        out << "  * [" << item->getIdItem() << "] " << item->getNome()
+                            << (inst ? " [INSTALADO]" : " [NAO INSTALADO]")
+                            << (item->isEmprestado() ? " (Emprestado)" : "") << "\n";
+                    }
+                }
+            }
+
+        } else if (comando == "VER_PERFIL") {
+            int idJogador;
+            if (iss >> idJogador) {
+                Jogador* j = buscarJogador(idJogador);
+                if (!j) {
+                    out << "[ERRO L" << numeroLinha << "] Jogador ID " << idJogador << " nao encontrado.\n";
+                } else {
+                    out << "=== PERFIL DE " << j->getNome() << " (@" << j->getUsername() << ") ===\n";
+                    out << "  Saldo: R$ " << j->getSaldo()
+                        << " | Jogos: " << j->getBiblioteca().getJogosAdquiridos().size()
+                        << " | Amigos: " << j->getAmigos().size()
+                        << " | Trofeus: " << j->getTrofeus().size()
+                        << " | Tema: " << j->getTema().getCorDetalhe() << "/" << j->getTema().getCorFundo() << "\n";
+                }
+            }
+
+        } else {
+            out << "[ERRO L" << numeroLinha << "] Comando desconhecido: " << comando << "\n";
         }
     }
 
-    // Restaura std::cout original
-    std::cout.rdbuf(coutOriginal);
-    std::cout << "Execucao headless concluida. Saida salva em: " << arquivoSaida << std::endl;
+    out << "\n=========================================================\n";
+    out << "                 FIM DA EXECUCAO HEADLESS                \n";
+    out << "=========================================================\n";
+
+    // Limpeza de memoria (Avaliacao* pertence ao destrutor de Item)
+    for (auto* e : emprestimos) delete e;
+    for (auto* p : pedidosAmizade) delete p;
+    for (auto* item : jogosCadastrados) delete item;
+    for (auto* j : jogadores) delete j;
+    for (auto* d : devs) delete d;
+
+    std::cout << "Execucao headless concluida. Saida salva em: " << caminhoSaida << std::endl;
+}
+
+void modoGrafico() {
+    std::cout << "Modo grafico ainda em desenvolvimento." << std::endl;
 }
 
 void modoTerminal() {
-    // Implementacao do menu interativo CLI
-}
-
-#include <SFML/Graphics.hpp>
-
-void modoGrafico() {
-#if SFML_MAJOR_VER >= 3
-    sf::RenderWindow window(sf::VideoMode({800, 600}), "Simulador Console");
-    while (window.isOpen()) {
-        while (const auto event = window.pollEvent()) {
-            if (event->is<sf::Event::Closed>()) {
-                window.close();
-            }
-        }
-        window.clear();
-        window.display();
-    }
-#else
-    sf::RenderWindow window(sf::VideoMode(800, 600), "Simulador Console");
-    while (window.isOpen()) {
-        sf::Event event;
-        while (window.pollEvent(event)) {
-            if (event.type == sf::Event::Closed) {
-                window.close();
-            }
-        }
-        window.clear();
-        window.display();
-    }
-#endif
+    std::cout << "Modo terminal interativo selecionado." << std::endl;
 }
 
 int main(int argc, char* argv[]) {
@@ -257,35 +521,17 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    while (true) {
-        int opc = 0;
-        std::cout << "===== ESCOLHA O MODO DE VISUALIZACAO =====" << std::endl;
-        std::cout << "1. Modo UI (Grafico)" << std::endl;
-        std::cout << "2. Modo Terminal (CLI)" << std::endl;
-        std::cout << "0. Sair" << std::endl;
-        if (!(std::cin >> opc)) {
-            std::cin.clear();
-            std::cin.ignore(10000, '\n');
-            continue;
-        }
-
-        try {
-            switch (opc) {
-                case 1:
-                    modoGrafico();
-                    break;
-                case 2:
-                    modoTerminal();
-                    break;
-                case 0:
-                    return 0;
-                default:
-                    throw std::invalid_argument("Opcao invalida.");
-            }
-        } catch (const std::invalid_argument& e) {
-            std::cerr << e.what() << std::endl;
+    int opcao = 0;
+    std::cout << "Selecione o modo de execucao:\n";
+    std::cout << "1 - Modo Grafico (SFML)\n";
+    std::cout << "2 - Modo Terminal\n";
+    std::cout << "Opcao: ";
+    if (std::cin >> opcao) {
+        if (opcao == 1) {
+            modoGrafico();
+        } else {
+            modoTerminal();
         }
     }
-
     return 0;
 }

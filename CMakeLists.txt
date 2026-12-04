@@ -41,6 +41,7 @@ endif()
 
 if(SFML_FOUND)
     message(STATUS "SFML local encontrada (versao ${SFML_VERSION}). Pulando download.")
+    set(DETECTED_SFML_MAJOR ${SFML_VERSION_MAJOR})
     if(SFML_VERSION_MAJOR EQUAL 3)
         target_link_libraries(executavel PRIVATE SFML::Graphics SFML::Window SFML::System)
     else()
@@ -59,13 +60,14 @@ else()
         GIT_SHALLOW ON
     )
     FetchContent_MakeAvailable(SFML)
+    set(DETECTED_SFML_MAJOR 3)
     target_link_libraries(executavel PRIVATE SFML::Graphics SFML::Window SFML::System)
 endif()
 
-# Exporta a versao principal para o codigo C++ (#if SFML_VERSION_MAJOR >= 3)
-target_compile_definitions(executavel PRIVATE SFML_MAJOR_VER=${SFML_VERSION_MAJOR})
+# Exporta a versao principal para o codigo C++ (#if SFML_MAJOR_VER >= 3)
+target_compile_definitions(executavel PRIVATE SFML_MAJOR_VER=${DETECTED_SFML_MAJOR})
 
-if(WIN32)
+if(MINGW)
     target_link_options(executavel PRIVATE -static-libgcc -static-libstdc++)
 endif()
 

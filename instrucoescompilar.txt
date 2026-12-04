@@ -1,29 +1,46 @@
-(Windows)
+## Como Compilar e Executar
+
+(WINDOWS)
+
+# powershell
 # Na primeira configuracao, o CMake baixa e compila a SFML automaticamente.
 # E necessario ter conexao com a internet.
-# Gerar aquivos de configuração do CMake na pasta build
+
+# Gerar arquivos de configuracao do CMake na pasta build
 cmake -B build
-# compilar o projeto
-cmake --build build
-# executar o programa
+
+# Compilar o projeto
+cmake --build build -j4
+
+# Executar o programa (Modo Interativo: Grafico SFML ou Terminal)
 build\executavel.exe
 
------------------------------------------------------------
+# Executar o programa (Modo Headless / em lote)
+build\executavel.exe entrada.txt saida.txt
 
-(Linux/WSL)
+
+--------------------------------------------------------------------------------
+
+(LINUX)
+
+# bash/wsl
 # Na primeira configuracao, o CMake baixa e compila a SFML automaticamente.
 # E necessario ter conexao com a internet.
-# instalar dependências do sistema (caso ja tenha, pular para *)
+
+# Instalar dependencias do sistema (caso ja tenha, pular para *)
 sudo apt update
 sudo apt install -y build-essential cmake git ninja-build \
     libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
-    libudev-dev libgl1-mesa-dev \
-    libopenal-dev libflac-dev libvorbis-dev \
-    libfreetype-dev libharfbuzz-dev libmbedtls-dev libssh2-1-dev
-    
-# *configurar build limpa
+    libudev-dev libgl1-mesa-dev libfreetype-dev libharfbuzz-dev
+
+# *Configurar build limpa
 cmake -S . -B build-wsl -G Ninja -DCMAKE_BUILD_TYPE=Release
-# compilar
+
+# Compilar
 cmake --build build-wsl -- -j$(nproc)
-# executar
+
+# Executar (Modo Interativo: Grafico SFML ou Terminal)
 ./build-wsl/executavel
+
+# Executar (Modo Headless / em lote)
+./build-wsl/executavel entrada.txt saida.txt

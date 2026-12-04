@@ -24,7 +24,7 @@ bool Emprestimo::emprestar() {
         return false;
     }
 
-    // 3. Opcional: exigir que dono e receptor sejam amigos
+    // 3. Exige que dono e receptor sejam amigos
     const auto& amigos = _donojogador->getAmigos();
     if (std::find(amigos.begin(), amigos.end(), _receptor) == amigos.end()) {
         return false;
@@ -53,8 +53,8 @@ bool Emprestimo::devolver() {
         return false;
     }
 
-    // Desinstala do receptor caso ele tenha instalado o jogo no SSD
-    _receptor->getBiblioteca().desinstalar(_jogoEmprestado);
+    // Remove o jogo da biblioteca do receptor (e libera espaço no SSD caso estivesse instalado)
+    _receptor->getBiblioteca().removerJogo(_jogoEmprestado);
     _jogoEmprestado->setEmprestado(false);
 
     // Notifica ambos os jogadores

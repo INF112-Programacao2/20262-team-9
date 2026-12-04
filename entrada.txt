@@ -1,18 +1,55 @@
-# Teste completo do Modo Headless (Loja + Usuarios)
-CRIAR_JOGADOR 1 Joao jota 123 100.00
-CRIAR_DEV 2 Maria devmaria 456
-CADASTRAR_JOGO 101 2 EldenRing 60.0 RPG 249.90 16
-CADASTRAR_JOGO 102 2 Hades 15.0 Roguelike 73.99 12
+# ==========================================================
+# SUITE DE TESTES - SIMULADOR DE CONSOLE (MODO HEADLESS)
+# ==========================================================
+
+# 1. Cadastro de Usuarios (IDs gerados sequencialmente: 1, 2, 3, 4)
+CRIAR_JOGADOR Joao_Silva jota 123 100.00
+CRIAR_JOGADOR Ana_Costa aninha 456 300.00
+CRIAR_DEV FromSoftware fromdev admin1
+CRIAR_DEV Supergiant superdev admin2
+
+# 2. Publicacao de Jogos na Loja (IDs dos Devs: 3 e 4)
+CADASTRAR_JOGO 101 3 Elden_Ring 60.0 RPG_de_Acao 249.90 16 DIGITAL
+CADASTRAR_JOGO 102 4 Hades 15.0 Roguelike 73.99 12 DIGITAL
+CADASTRAR_JOGO 103 3 Dark_Souls_III_Edicao_Colecionador 25.0 RPG_de_Acao 199.90 16 FISICA
+
+# 3. Consultas e Recomendacoes na Loja
 LISTAR_JOGOS
-BUSCAR_NOME hades
-FILTRAR_GENERO RPG
+BUSCAR_NOME Elden
+FILTRAR_GENERO RPG_de_Acao
+ADD_GENERO_FAV 1 Roguelike
+RECOMENDAR 1
+
+# 4. Pagamento, Saldo e Compras
+CADASTRAR_CARTAO 1 4111222233334444 Joao_Silva
 COMPRAR_JOGO 1 101
 ADICIONAR_SALDO 1 200.00
 COMPRAR_JOGO 1 101
-COMPRAR_JOGO 1 102
-LISTAR_BIBLIOTECA 1
+COMPRAR_JOGO 2 102
+COMPRAR_JOGO 2 103
+
+# 5. Instalacao, SSD e Polimorfismo (JogoJogavel vs JogoMidia)
 INSTALAR_JOGO 1 101
-LISTAR_BIBLIOTECA 1
 INSTALAR_JOGO 1 101
-DESINSTALAR_JOGO 1 101
+EXECUTAR_JOGO 1 101
+EXECUTAR_JOGO 2 103
 LISTAR_BIBLIOTECA 1
+
+# 6. Social: Amizade e Emprestimo Familiar
+EMPRESTAR_JOGO 1 2 101
+ENVIAR_AMIZADE 1 2
+ACEITAR_AMIZADE 1 2
+EMPRESTAR_JOGO 1 2 101
+LISTAR_BIBLIOTECA 2
+DEVOLVER_JOGO 1 2 101
+
+# 7. Avaliacoes, Trofeus e Tema
+AVALIAR_JOGO 1 101 5 Obra_prima_absoluta_e_desafiadora
+AVALIAR_JOGO 2 101 4 Muito_bom_mas_dificil
+DESBLOQUEAR_TROFEU 1 101 Elden_Lord Conquistou_todos_os_trofeus Platinar_o_jogo
+MUDAR_TEMA 1 Roxo Escuro
+LISTAR_JOGOS
+
+# 8. Resumo Final dos Perfis
+VER_PERFIL 1
+VER_PERFIL 2
