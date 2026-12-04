@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "../../include/ui/InterfaceConsole.hpp"
 #include "include/item/item.hpp"
 #include "include/item/jogojogavel.hpp"
 #include "include/item/jogomidia.hpp"
@@ -508,7 +509,45 @@ void executarModoHeadless(const std::string& caminhoEntrada, const std::string& 
 }
 
 void modoGrafico() {
-    std::cout << "Modo grafico ainda em desenvolvimento." << std::endl;
+    Loja loja;
+    std::vector<Usuario*> usuarios;
+
+    // 1. Cria usuarios usando os construtores reais (nome, username, senha)
+    Desenvolvedor* dev = new Desenvolvedor("FromSoftware", "fromdev", "123");
+    Jogador* j1 = new Jogador("Joao Silva", "jota", "123");
+    j1->addSaldo(300.0);
+
+    Jogador* j2 = new Jogador("Ana Costa", "aninha", "123");
+    j2->addSaldo(250.0);
+
+    // 2. Estabelece amizade entre j1 e j2
+    j1->solicitarAmizade(j2);
+    PedidoAmizade* pedido = new PedidoAmizade(j1, j2);
+    j2->aceitarAmizade(pedido);
+
+    // 3. Cria e cadastra os jogos usando as assinaturas exatas de JogoJogavel e JogoMidia
+    Item* elden = new JogoJogavel(101, dev, "Elden Ring", 60.0, "RPG de Acao", 249.90, 16);
+    Item* hades = new JogoJogavel(102, dev, "Hades", 15.0, "Roguelike", 73.99, 12);
+    Item* ds3 = new JogoMidia(103, dev, "Dark Souls III Edicao Fisica", 25.0, "RPG de Acao", 199.90, 16);
+
+    dev->publicarJogo(elden);
+    dev->publicarJogo(hades);
+    dev->publicarJogo(ds3);
+
+    loja.adicionarAoCatalogo(elden);
+    loja.adicionarAoCatalogo(hades);
+    loja.adicionarAoCatalogo(ds3);
+
+    usuarios.push_back(j1);
+    usuarios.push_back(j2);
+    usuarios.push_back(dev);
+
+    InterfaceConsole ui(loja, usuarios);
+    ui.executar();
+
+    delete pedido;
+    for (Usuario* u : usuarios) delete u;
+    for (Item* i : loja.getCatalogo()) delete i;
 }
 
 void modoTerminal() {

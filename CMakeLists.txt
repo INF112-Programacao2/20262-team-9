@@ -8,6 +8,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_executable(executavel
     main.cpp
+    src/ui/InterfaceConsole.cpp
     src/item/item.cpp
     src/item/jogojogavel.cpp
     src/item/jogomidia.cpp
@@ -31,6 +32,7 @@ target_include_directories(executavel PUBLIC
     include/loja
     include/social
     include/usuario
+    include/ui
 )
 
 # 1. Tenta localizar SFML 3 ou SFML 2.5+ ja instalada no sistema
@@ -66,6 +68,11 @@ endif()
 
 # Exporta a versao principal para o codigo C++ (#if SFML_MAJOR_VER >= 3)
 target_compile_definitions(executavel PRIVATE SFML_MAJOR_VER=${DETECTED_SFML_MAJOR})
+
+# Copia a pasta assets (fontes) para a pasta de build automaticamente
+if(EXISTS "${CMAKE_SOURCE_DIR}/assets")
+    file(COPY ${CMAKE_SOURCE_DIR}/assets DESTINATION ${CMAKE_BINARY_DIR})
+endif()
 
 if(MINGW)
     target_link_options(executavel PRIVATE -static-libgcc -static-libstdc++)

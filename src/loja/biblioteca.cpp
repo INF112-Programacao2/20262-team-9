@@ -79,7 +79,7 @@ double Biblioteca::getEspacoLivre() const {
 }
 
 void Biblioteca::removerJogo(Item* jogo) {
-    desinstalar(jogo); // Garante que também libera o espaço no SSD
+    desinstalar(jogo); 
     auto it = std::find(_jogosAdquiridos.begin(), _jogosAdquiridos.end(), jogo);
     if (it != _jogosAdquiridos.end()) {
         _jogosAdquiridos.erase(it);
