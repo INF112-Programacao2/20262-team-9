@@ -77,3 +77,11 @@ double Biblioteca::getEspacoUsado() const {
 double Biblioteca::getEspacoLivre() const {
     return CAPACIDADE_GB - getEspacoUsado();
 }
+
+void Biblioteca::removerJogo(Item* jogo) {
+    desinstalar(jogo); // Garante que também libera o espaço no SSD
+    auto it = std::find(_jogosAdquiridos.begin(), _jogosAdquiridos.end(), jogo);
+    if (it != _jogosAdquiridos.end()) {
+        _jogosAdquiridos.erase(it);
+    }
+}

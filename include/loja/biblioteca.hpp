@@ -30,7 +30,7 @@ public:
 
     // Libera o espaço do jogo no SSD sem removê-lo dos jogos adquiridos
     bool desinstalar(Item* jogo);
-
+    void removerJogo(Item* jogo);
     int getIdBiblioteca() const;
     const std::vector<Item*>& getJogosAdquiridos() const;
     const std::vector<Item*>& getJogosInstalados() const;
