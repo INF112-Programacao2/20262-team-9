@@ -5,7 +5,7 @@
 int Usuario::_proximoId = 1;
 
 Usuario::Usuario(std::string nome, std::string username, std::string senha, TipoUsuario tipoUsuario)
-    : _idUsuario(_proximoId),
+    : _idUsuario(0),
       _nome(nome),
       _username(username),
       _senha(senha),
@@ -16,9 +16,7 @@ Usuario::Usuario(std::string nome, std::string username, std::string senha, Tipo
         throw std::invalid_argument("Dados invalidos para criacao do usuario.");
     }
 
-    if (_idUsuario >= _proximoId) {
-        _proximoId = _idUsuario + 1;
-    }
+    _idUsuario = gerarId();
 }
 
 Usuario::~Usuario() {}

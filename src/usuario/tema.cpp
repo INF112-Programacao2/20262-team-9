@@ -3,6 +3,22 @@
     #include <vector>
     #include <algorithm>
 
+    int Tema::_proximoId = 1;
+
+    int Tema::gerarId() {
+        return _proximoId++;
+    }
+
+    int Tema::atribuirId(int id) {
+        if (id <= 0) {
+            return gerarId();
+        }
+        if (id >= _proximoId) {
+            _proximoId = id + 1;
+        }
+        return id;
+    }
+
     const std::vector<std::string>& Tema::fontesDisponiveis(){
         static const std::vector<std::string> fontes =
         { "Default", "Comic Sans MS", 
@@ -54,7 +70,7 @@ bool Tema::corValida(const std::string& cor){
     }
 
     Tema::Tema(int id, std::string fonte, std::string cor, std::string audios, std::string corFundo)
-        : _idTema(id), _fonte(fonte), _corDetalhe(cor), _audios(audios), _corFundo(corFundo) {
+        : _idTema(atribuirId(id)), _fonte(fonte), _corDetalhe(cor), _audios(audios), _corFundo(corFundo) {
         if(!fonteValida(_fonte)) 
             _fonte = fontesDisponiveis().front();
         if(!audioValida(_audios)) 

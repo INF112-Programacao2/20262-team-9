@@ -16,8 +16,28 @@ static std::string minusculas(std::string texto) {
     return texto;
 }
 
-Loja::Loja(int id): _idLoja(id){}
+int Loja::_proximoId = 1;
+
+int Loja::gerarId() {
+    return _proximoId++;
+}
+
+int Loja::atribuirId(int id) {
+    if (id <= 0) {
+        return gerarId();
+    }
+    if (id >= _proximoId) {
+        _proximoId = id + 1;
+    }
+    return id;
+}
+
+Loja::Loja(int id): _idLoja(atribuirId(id)){}
 Loja::~Loja(){}
+
+int Loja::getIdLoja() const {
+    return _idLoja;
+}
 
 // Lista os itens disponíveis no catálogo.
 void Loja::listarJogos() const {

@@ -7,11 +7,16 @@
  */
 class Configuracoes {
 private:
+    int _idConfiguracoes;
     bool _notificacoes;
+    static int _proximoId;
 
 public:
     Configuracoes();
     ~Configuracoes();
+
+    static int gerarId();
+    int getIdConfiguracoes() const;
 
     // Habilita a exibição de pop-ups e alertas no console
     void ativarNotif();

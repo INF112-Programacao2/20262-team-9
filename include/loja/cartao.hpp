@@ -9,13 +9,17 @@
  */
 class Cartao {
 private:
+    int _idCartao;
     std::string _numero;
     std::string _titular;
+    static int _proximoId;
 
 public:
     Cartao(std::string numero, std::string titular);
     ~Cartao();
 
+    static int gerarId();
+    int getIdCartao() const;
     std::string getNumero() const;
     std::string getTitular() const;
 };

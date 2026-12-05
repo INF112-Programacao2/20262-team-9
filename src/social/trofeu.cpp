@@ -2,9 +2,19 @@
 #include <string>
 #include <vector>
 
+int Trofeu::_proximoId = 1;
+
 Trofeu::Trofeu(std::string nome, std::string descricao, std::string objetivo)
-: _nome(nome), _descricao(descricao), _objetivo(objetivo) {}
+: _idTrofeu(gerarId()), _nome(nome), _descricao(descricao), _objetivo(objetivo) {}
 Trofeu::~Trofeu() {}
+
+int Trofeu::gerarId() {
+    return _proximoId++;
+}
+
+int Trofeu::getIdTrofeu() const {
+    return _idTrofeu;
+}
 
 // Retorna o nome do troféu.
 std::string Trofeu::getNome()const{

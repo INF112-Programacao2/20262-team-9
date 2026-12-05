@@ -4,7 +4,7 @@
 # Gerar aquivos de configuração do CMake na pasta build
 cmake -B build
 # compilar o projeto
-cmake --build build
+cmake --build build -j4
 # executar o programa
 build\executavel.exe
 

@@ -13,15 +13,20 @@ class Jogador;
  */
 class Emprestimo {
 private:
+    int _idEmprestimo;
     Item* _jogoEmprestado;
     Jogador* _donojogador;
     Jogador* _receptor;
     std::tm _dataInicio;
     std::tm _dataFim;
+    static int _proximoId;
 
 public:
     Emprestimo(Item* jogo, Jogador* dono, Jogador* receptor, std::tm inicio, std::tm fim);
     ~Emprestimo();
+
+    static int gerarId();
+    int getIdEmprestimo() const;
 
     // Transfere temporariamente a permissão de execução para o receptor
     bool emprestar();

@@ -10,13 +10,18 @@
  */
 class Trofeu {
 private:
+    int _idTrofeu;
     std::string _nome;
     std::string _descricao;
     std::string _objetivo;
+    static int _proximoId;
 
 public:
     Trofeu(std::string nome, std::string descricao, std::string objetivo);
     ~Trofeu();
+
+    static int gerarId();
+    int getIdTrofeu() const;
 
     std::string getNome() const;
     std::string getDescricao() const;

@@ -3,7 +3,23 @@
 #include <stdexcept>
 #include <vector>
 
-Biblioteca::Biblioteca(int id):_idBiblioteca(id){}
+int Biblioteca::_proximoId = 1;
+
+int Biblioteca::gerarId() {
+    return _proximoId++;
+}
+
+int Biblioteca::atribuirId(int id) {
+    if (id <= 0) {
+        return gerarId();
+    }
+    if (id >= _proximoId) {
+        _proximoId = id + 1;
+    }
+    return id;
+}
+
+Biblioteca::Biblioteca(int id):_idBiblioteca(atribuirId(id)){}
 Biblioteca::~Biblioteca(){}
 
 // Instala um jogo adquirido.

@@ -29,6 +29,10 @@ protected:
     bool emprestado;
     std::vector<Trofeu> listaTrofeus;
 
+private:
+    static int _proximoId;
+    static int atribuirId(int id);
+
 public:
     Item(int id, Desenvolvedor* dev, std::string nome, double armazenamento,
          std::string genero, double preco, int faixaEtaria);
@@ -37,6 +41,8 @@ public:
     // sem cópia, senão as avaliações seriam apagadas duas vezes
     Item(const Item&) = delete;
     Item& operator=(const Item&) = delete;
+
+    static int gerarId();
 
     // Exibe no terminal/GUI todas as avaliações recebidas pelo item
     void mostrarAvaliacao() const;

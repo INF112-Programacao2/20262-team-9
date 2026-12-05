@@ -2,9 +2,20 @@
 #include <string>
 #include <vector>
 
+int Emprestimo::_proximoId = 1;
+
 Emprestimo::Emprestimo(Item* jogo, Jogador* dono, Jogador* receptor, std::tm inicio, std::tm fim)
-:_jogoEmprestado(jogo), _donojogador(dono), _receptor(receptor), _dataInicio(inicio), _dataFim(fim){}
+:_idEmprestimo(gerarId()), _jogoEmprestado(jogo), _donojogador(dono), _receptor(receptor), _dataInicio(inicio), _dataFim(fim){}
 Emprestimo::~Emprestimo(){}
+
+int Emprestimo::gerarId() {
+    return _proximoId++;
+}
+
+int Emprestimo::getIdEmprestimo() const {
+    return _idEmprestimo;
+}
+
 // Inicia o empréstimo do jogo para o jogador receptor.
 bool Emprestimo::emprestar(){
     

@@ -15,11 +15,16 @@ private:
     std::string _corDetalhe;
     std::string _audios;
     std::string _corFundo;
+    static int _proximoId;
+
+    static int atribuirId(int id);
 
 public:
-    Tema(int id = 1, std::string fonte = "Default", std::string cor = "Azul", std::string audios = "Padrao",
+    Tema(int id = 0, std::string fonte = "Default", std::string cor = "Azul", std::string audios = "Padrao",
     std::string corFundo= "Escuro");
     ~Tema() = default;
+
+    static int gerarId();
 
     // Altera a fonte de texto da interface visual
     void mudarFonte(const std::string& novaFonte);

@@ -2,8 +2,19 @@
 #include <string>
 #include <vector>
 
+int Avaliacao::_proximoId = 1;
+
 Avaliacao::Avaliacao(int nota, std::string comentario, Jogador* autor)
-    :_nota(nota), _comentario(comentario), _autor(autor){}
+    :_idAvaliacao(gerarId()), _nota(nota), _comentario(comentario), _autor(autor){}
+
+int Avaliacao::gerarId() {
+    return _proximoId++;
+}
+
+int Avaliacao::getIdAvaliacao() const {
+    return _idAvaliacao;
+}
+
 Avaliacao::~Avaliacao(){}
 
 // Retorna a nota atribuída.

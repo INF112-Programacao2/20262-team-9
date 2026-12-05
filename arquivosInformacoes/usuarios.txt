@@ -1,0 +1,2 @@
+# idUsuario;tipoUsuario;nome;username;senha
+1;Desenvolvedor;Estudio Aurora;aurora_dev;senha_demo

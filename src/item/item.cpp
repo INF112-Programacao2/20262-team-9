@@ -4,12 +4,28 @@
 #include <iostream>
 #include <stdexcept>
 
+int Item::_proximoId = 1;
+
+int Item::gerarId() {
+    return _proximoId++;
+}
+
+int Item::atribuirId(int id) {
+    if (id <= 0) {
+        return gerarId();
+    }
+    if (id >= _proximoId) {
+        _proximoId = id + 1;
+    }
+    return id;
+}
+
 // Inicializa os dados do item e define seu estado inicial de empréstimo.
 Item::Item(int id, Desenvolvedor* dev, std::string nome, double armazenamento,
            std::string genero, double preco, int faixaEtaria)
-    : idItem(id), dev(dev), nome(nome), armazenamento(armazenamento), genero(genero),
+    : idItem(atribuirId(id)), dev(dev), nome(nome), armazenamento(armazenamento), genero(genero),
       preco(preco), faixaEtaria(faixaEtaria), emprestado(false) {
-    if (id <= 0 || dev == nullptr || nome.empty() || genero.empty()) {
+    if (idItem <= 0 || dev == nullptr || nome.empty() || genero.empty()) {
         throw std::invalid_argument("Dados invalidos para criacao do item.");
     }
     if (armazenamento <= 0 || preco < 0 || faixaEtaria < 0) {

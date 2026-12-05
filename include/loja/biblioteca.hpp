@@ -18,12 +18,17 @@ private:
     int _idBiblioteca;
     std::vector<Item*> _jogosAdquiridos;
     std::vector<Item*> _jogosInstalados;
+    static int _proximoId;
+
+    static int atribuirId(int id);
 
 public:
     static constexpr double CAPACIDADE_GB = 500.0;
 
     Biblioteca(int id = 0);
     ~Biblioteca();
+
+    static int gerarId();
 
     // Aloca o jogo no espaço de armazenamento (SSD do console)
     bool instalar(Item* jogo);

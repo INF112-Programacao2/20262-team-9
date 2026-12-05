@@ -14,14 +14,18 @@ class Jogador;
  */
 class Avaliacao {
 private:
+    int _idAvaliacao;
     int _nota;
     std::string _comentario;
     Jogador* _autor;
+    static int _proximoId;
 
 public:
     Avaliacao(int nota, std::string comentario, Jogador* autor);
     ~Avaliacao();
 
+    static int gerarId();
+    int getIdAvaliacao() const;
     int getNota() const;
 
     std::string getComentario() const;

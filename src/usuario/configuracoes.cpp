@@ -1,10 +1,19 @@
 #include "../../include/usuario/configuracoes.hpp"
 
-Configuracoes::Configuracoes(){ 
-    _notificacoes = true;
-}
+int Configuracoes::_proximoId = 1;
+
+Configuracoes::Configuracoes()
+    : _idConfiguracoes(gerarId()), _notificacoes(true) {}
 
 Configuracoes::~Configuracoes(){}
+
+int Configuracoes::gerarId() {
+    return _proximoId++;
+}
+
+int Configuracoes::getIdConfiguracoes() const {
+    return _idConfiguracoes;
+}
 
 void Configuracoes::ativarNotif() {
     _notificacoes = true;

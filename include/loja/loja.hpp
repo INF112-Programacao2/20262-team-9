@@ -15,10 +15,16 @@ class Loja {
 private:
     int _idLoja;
     std::vector<Item*> _catalogo;
+    static int _proximoId;
+
+    static int atribuirId(int id);
 
 public:
-    Loja(int id = 1);
+    Loja(int id = 0);
     ~Loja();
+
+    static int gerarId();
+    int getIdLoja() const;
 
     // Imprime/lista todos os itens cadastrados no catálogo
     void listarJogos() const;

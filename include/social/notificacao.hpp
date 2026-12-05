@@ -10,13 +10,18 @@
  */
 class Notificacao {
 private:
+    int _idNotificacao;
     std::string _mensagem;
     std::tm _dataHora;
     bool _lida;
+    static int _proximoId;
 
 public:
     Notificacao(std::string mensagem);
     ~Notificacao();
+
+    static int gerarId();
+    int getIdNotificacao() const;
 
     // Altera o estado da notificação para visualizada
     void marcarComoLida();
