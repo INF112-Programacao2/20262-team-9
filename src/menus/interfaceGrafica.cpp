@@ -93,7 +93,7 @@ void modoGrafico(ContextoMenus& ctx) {
         return;
     }
 
-    enum class Tela { Login, Inicio, Loja, Biblioteca, Perfil };
+    enum class Tela { Login, Inicio, Loja, Biblioteca, Amigos, Trofeus, Publicados, Perfil };
     Tela tela = Tela::Login;
     Usuario* usuarioLogado = nullptr;
     Jogador* jogador = nullptr;
@@ -198,10 +198,17 @@ void modoGrafico(ContextoMenus& ctx) {
             desenharTexto(janela, fonte, "NEXUS", 25, 28, 35, AZUL);
             desenharTexto(janela, fonte, "GAME CONSOLE", 10, 30, 68, SECUNDARIO);
 
-            const std::vector<std::pair<std::string, Tela>> opcoes = {
-                {"Inicio", Tela::Inicio}, {"Loja", Tela::Loja},
-                {"Biblioteca", Tela::Biblioteca}, {"Meu perfil", Tela::Perfil}
-            };
+            std::vector<std::pair<std::string, Tela>> opcoes;
+            opcoes.push_back({"Inicio", Tela::Inicio});
+            if (jogador) {
+                opcoes.push_back({"Loja", Tela::Loja});
+                opcoes.push_back({"Biblioteca", Tela::Biblioteca});
+                opcoes.push_back({"Amigos", Tela::Amigos});
+                opcoes.push_back({"Trofeus", Tela::Trofeus});
+            } else {
+                opcoes.push_back({"Meus jogos", Tela::Publicados});
+            }
+            opcoes.push_back({"Meu perfil", Tela::Perfil});
             float y = 145.f;
             for (const auto& opcao : opcoes) {
                 const bool ativo = tela == opcao.second;
@@ -224,17 +231,26 @@ void modoGrafico(ContextoMenus& ctx) {
             desenharTexto(janela, fonte,
                 tela == Tela::Inicio ? "Seu espaço de jogos" :
                 tela == Tela::Loja ? "Explore a loja" :
-                tela == Tela::Biblioteca ? "Sua biblioteca" : "Seu perfil",
+                tela == Tela::Biblioteca ? "Sua biblioteca" :
+                tela == Tela::Amigos ? "Comunidade" :
+                tela == Tela::Trofeus ? "Suas conquistas" :
+                tela == Tela::Publicados ? "Seus jogos publicados" : "Seu perfil",
                 30, 280, 45);
 
-            if (tela == Tela::Inicio || tela == Tela::Loja || tela == Tela::Biblioteca) {
+            if (tela == Tela::Inicio || tela == Tela::Loja || tela == Tela::Biblioteca || tela == Tela::Publicados) {
                 std::vector<Item*> jogos;
                 if (tela == Tela::Biblioteca && jogador)
                     jogos = jogador->getBiblioteca().getJogosAdquiridos();
-                else if (tela == Tela::Inicio || tela == Tela::Loja)
+                else if (tela == Tela::Publicados && !jogador) {
+                    if (auto* dev = dynamic_cast<Desenvolvedor*>(usuarioLogado))
+                        jogos = dev->getJogosPublicados();
+                } else if (tela == Tela::Inicio || tela == Tela::Loja)
                     jogos = ctx.loja.getCatalogo();
 
-                desenharTexto(janela, fonte, tela == Tela::Biblioteca ? "JOGOS ADQUIRIDOS" : "EM DESTAQUE", 13, 282, 105, SECUNDARIO);
+                desenharTexto(janela, fonte,
+                    tela == Tela::Biblioteca ? "JOGOS ADQUIRIDOS" :
+                    tela == Tela::Publicados ? "PUBLICADOS POR VOCE" : "EM DESTAQUE",
+                    13, 282, 105, SECUNDARIO);
                 const float largura = 218.f;
                 const float altura = 245.f;
                 for (std::size_t i = 0; i < jogos.size() && i < 8; ++i) {
@@ -253,12 +269,83 @@ void modoGrafico(ContextoMenus& ctx) {
                     desenharTexto(janela, fonte, jogos[i]->getNome(), 16, x + 13.f, yy + 150.f);
                     desenharTexto(janela, fonte, jogos[i]->getGenero(), 12, x + 13.f, yy + 178.f, SECUNDARIO);
                     desenharTexto(janela, fonte, "R$ " + std::to_string(jogos[i]->getPreco()).substr(0, std::to_string(jogos[i]->getPreco()).find('.') + 3), 13, x + 13.f, yy + 210.f, AZUL);
-                    if (botao(janela, fonte, "Ver detalhes", {{x + 112.f, yy + 202.f}, {94.f, 30.f}}, mouse, clicado)) {
+                    if (tela == Tela::Biblioteca && jogador) {
+                        const auto& instalados = jogador->getBiblioteca().getJogosInstalados();
+                        const bool instalado = std::find(instalados.begin(), instalados.end(), jogos[i]) != instalados.end();
+                        if (botao(janela, fonte, instalado ? "Remover" : "Instalar",
+                                  {{x + 8.f, yy + 202.f}, {96.f, 30.f}}, mouse, clicado)) {
+                            bool ok = instalado ? jogador->getBiblioteca().desinstalar(jogos[i])
+                                                : jogador->getBiblioteca().instalar(jogos[i]);
+                            aviso = ok ? (instalado ? "Jogo desinstalado." : "Jogo instalado.")
+                                       : jogador->getBiblioteca().getUltimoErro();
+                        }
+                    }
+                    if (botao(janela, fonte, "Detalhes", {{x + 112.f, yy + 202.f}, {98.f, 30.f}}, mouse, clicado)) {
                         jogoSelecionado = jogos[i];
                         mostrarDetalhe = true;
                     }
                 }
                 if (jogos.empty()) desenharTexto(janela, fonte, "Ainda nao ha jogos para mostrar.", 17, 285, 170, SECUNDARIO);
+            } else if (tela == Tela::Amigos && jogador) {
+                desenharTexto(janela, fonte, "SEUS AMIGOS", 13, 285, 110, SECUNDARIO);
+                float yAmigo = 145.f;
+                const auto& amigos = jogador->getAmigos();
+                if (amigos.empty()) desenharTexto(janela, fonte, "Voce ainda nao tem amigos.", 16, 285, yAmigo, SECUNDARIO);
+                for (auto* amigo : amigos) {
+                    if (!amigo) continue;
+                    sf::RectangleShape linha({650.f, 54.f}); linha.setPosition({285.f, yAmigo});
+                    linha.setFillColor(PAINEL); janela.draw(linha);
+                    desenharTexto(janela, fonte, amigo->getNome() + "  @" + amigo->getUsername(), 15, 302, yAmigo + 16.f);
+                    yAmigo += 62.f;
+                }
+                yAmigo += 20.f;
+                desenharTexto(janela, fonte, "JOGADORES DA COMUNIDADE", 13, 285, yAmigo, SECUNDARIO);
+                yAmigo += 32.f;
+                for (const auto& conta : ctx.usuarios) {
+                    auto* outro = dynamic_cast<Jogador*>(conta.get());
+                    if (!outro || outro == jogador) continue;
+                    bool jaAmigo = std::find(jogador->getAmigos().begin(), jogador->getAmigos().end(), outro) != jogador->getAmigos().end();
+                    bool pedidoPendente = std::any_of(outro->getPedidos().begin(), outro->getPedidos().end(),
+                        [jogador](PedidoAmizade p) { return p.getRemetente() == jogador; });
+                    sf::RectangleShape linha({650.f, 50.f}); linha.setPosition({285.f, yAmigo});
+                    linha.setFillColor(PAINEL); janela.draw(linha);
+                    desenharTexto(janela, fonte, outro->getNome() + "  @" + outro->getUsername(), 14, 302, yAmigo + 14.f);
+                    if (!jaAmigo && !pedidoPendente && botao(janela, fonte, "Adicionar", {{790.f, yAmigo + 8.f}, {125.f, 34.f}}, mouse, clicado, true)) {
+                        jogador->solicitarAmizade(outro); aviso = "Pedido de amizade enviado.";
+                    } else if (jaAmigo) desenharTexto(janela, fonte, "Amigos", 13, 820, yAmigo + 16.f, AZUL);
+                    else if (pedidoPendente) desenharTexto(janela, fonte, "Enviado", 13, 820, yAmigo + 16.f, SECUNDARIO);
+                    yAmigo += 57.f;
+                    if (yAmigo > 550.f) break;
+                }
+                float yPedido = 610.f;
+                desenharTexto(janela, fonte, "PEDIDOS RECEBIDOS", 13, 285, yPedido, SECUNDARIO);
+                yPedido += 28.f;
+                auto& pedidos = jogador->getPedidos();
+                for (std::size_t i = 0; i < pedidos.size() && i < 2; ++i) {
+                    auto* remetente = pedidos[i].getRemetente();
+                    if (!remetente) continue;
+                    desenharTexto(janela, fonte, remetente->getNome(), 13, 300, yPedido + 8.f);
+                    if (botao(janela, fonte, "Aceitar", {{650.f, yPedido}, {95.f, 32.f}}, mouse, clicado, true)) {
+                        jogador->aceitarAmizade(&pedidos[i]); aviso = "Pedido aceito.";
+                    }
+                    if (botao(janela, fonte, "Recusar", {{755.f, yPedido}, {95.f, 32.f}}, mouse, clicado)) {
+                        jogador->negarAmizade(&pedidos[i]); aviso = "Pedido recusado.";
+                    }
+                    yPedido += 38.f;
+                }
+            } else if (tela == Tela::Trofeus && jogador) {
+                desenharTexto(janela, fonte, "CONQUISTAS DESBLOQUEADAS", 13, 285, 110, SECUNDARIO);
+                const auto& trofeus = jogador->getTrofeus();
+                if (trofeus.empty()) desenharTexto(janela, fonte, "Nenhum trofeu conquistado ainda.", 17, 285, 155, SECUNDARIO);
+                float yTrofeu = 150.f;
+                for (const auto& trofeu : trofeus) {
+                    sf::RectangleShape cartao({650.f, 82.f}); cartao.setPosition({285.f, yTrofeu});
+                    cartao.setFillColor(PAINEL); cartao.setOutlineThickness(1.f); cartao.setOutlineColor(sf::Color(51, 58, 82)); janela.draw(cartao);
+                    sf::CircleShape medalha(19.f); medalha.setPosition({305.f, yTrofeu + 20.f}); medalha.setFillColor(AZUL); janela.draw(medalha);
+                    desenharTexto(janela, fonte, trofeu.getNome(), 17, 355, yTrofeu + 13.f);
+                    desenharTexto(janela, fonte, trofeu.getDescricao(), 12, 355, yTrofeu + 43.f, SECUNDARIO);
+                    yTrofeu += 94.f;
+                }
             } else if (tela == Tela::Perfil) {
                 sf::RectangleShape perfil({650.f, 250.f});
                 perfil.setPosition({285.f, 130.f});
@@ -292,10 +379,15 @@ void modoGrafico(ContextoMenus& ctx) {
                 } else if (jogador) {
                     desenharTexto(janela, fonte, "Voce ja possui este jogo.", 14, 405, 490, AZUL);
                     const auto& instalados = jogador->getBiblioteca().getJogosInstalados();
-                    if (std::find(instalados.begin(), instalados.end(), jogoSelecionado) != instalados.end()) {
-                        if (botao(janela, fonte, "Jogar", {{590.f, 475.f}, {150.f, 48.f}}, mouse, clicado, true)) {
-                            if (!jogoSelecionado->executar()) aviso = "Nao foi possivel iniciar o jogo.";
-                        }
+                    const bool instalado = std::find(instalados.begin(), instalados.end(), jogoSelecionado) != instalados.end();
+                    if (botao(janela, fonte, instalado ? "Desinstalar" : "Instalar", {{590.f, 475.f}, {150.f, 48.f}}, mouse, clicado)) {
+                        bool ok = instalado ? jogador->getBiblioteca().desinstalar(jogoSelecionado)
+                                            : jogador->getBiblioteca().instalar(jogoSelecionado);
+                        aviso = ok ? (instalado ? "Jogo desinstalado." : "Jogo instalado.")
+                                   : jogador->getBiblioteca().getUltimoErro();
+                    }
+                    if (instalado && botao(janela, fonte, "Jogar", {{755.f, 475.f}, {110.f, 48.f}}, mouse, clicado, true)) {
+                        if (!jogoSelecionado->executar()) aviso = "Nao foi possivel iniciar o jogo.";
                     }
                 }
                 if (botao(janela, fonte, "Fechar", {{850.f, 570.f}, {120.f, 42.f}}, mouse, clicado)) mostrarDetalhe = false;
