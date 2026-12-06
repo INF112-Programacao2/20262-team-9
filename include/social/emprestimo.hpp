@@ -2,6 +2,7 @@
 #define EMPRESTIMO_HPP
 
 #include <ctime>
+#include <string>
 
 // Declarações antecipadas
 class Item;
@@ -20,9 +21,14 @@ private:
     std::tm _dataInicio;
     std::tm _dataFim;
     bool _ativo;
+    std::string _ultimoErro;
     static int _proximoId;
 
+    bool falhar(const std::string& motivo);
+
 public:
+    // Lança invalid_argument se faltar jogo ou jogador, se dono e receptor forem o mesmo
+    // ou se a data de fim não for depois da de início
     Emprestimo(Item* jogo, Jogador* dono, Jogador* receptor, std::tm inicio, std::tm fim);
     ~Emprestimo();
 
@@ -36,6 +42,9 @@ public:
     bool devolver();
 
     bool isAtivo() const;
+
+    // Motivo da última falha de emprestar ou devolver
+    const std::string& getUltimoErro() const;
 
     Item* getJogoEmprestado() const;
     Jogador* getDono() const;
