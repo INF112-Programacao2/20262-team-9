@@ -13,6 +13,7 @@
 #include "../../include/social/avaliacao.hpp"
 #include "../../include/usuario/desenvolvedor.hpp"
 #include "../../include/usuario/jogador.hpp"
+#include "../../include/item/jogojogavel.hpp"
 
 namespace {
 
@@ -868,7 +869,10 @@ void menuJogar(Jogador& jogador, ContextoMenus&) {
             return;
         }
         if (jogo != nullptr && jogo->executar()) {
-            liberarTrofeu(jogador, *jogo);
+            // Troféu só quando o jogador vence a partida
+            JogoJogavel* jogavel = dynamic_cast<JogoJogavel*>(jogo);
+            if (jogavel == nullptr || jogavel->venceuUltimaPartida())
+                liberarTrofeu(jogador, *jogo);
         }
     }
 }
