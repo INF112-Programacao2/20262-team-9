@@ -1,2 +1,10 @@
 # idUsuario;tipoUsuario;nome;username;senha
 1;Desenvolvedor;Estudio Aurora;aurora_dev;senha_demo
+2;Desenvolvedor;Santa Monica Studio;santamonica;senha_demo
+3;Desenvolvedor;Mojang Studios;mojang;senha_demo
+4;Desenvolvedor;Rockstar Games;rockstar;senha_demo
+5;Desenvolvedor;CD Projekt Red;cdprojektred;senha_demo
+6;Desenvolvedor;Maddy Makes Games;maddymakesgames;senha_demo
+7;Desenvolvedor;ConcernedApe;concernedape;senha_demo
+8;Desenvolvedor;Team Cherry;teamcherry;senha_demo
+9;Desenvolvedor;Playground Games;playground;senha_demo
