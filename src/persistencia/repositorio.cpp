@@ -129,6 +129,29 @@ std::map<std::string, Jogador*> jogadoresPorUsername(const Usuarios& usuarios) {
     return mapa;
 }
 
+// Todos os usuarios (jogadores e desenvolvedores): o tema existe para os dois tipos
+std::map<std::string, Usuario*> usuariosPorUsername(const Usuarios& usuarios) {
+    std::map<std::string, Usuario*> mapa;
+    for (const auto& u : usuarios) {
+        mapa[u->getUsername()] = u.get();
+    }
+    return mapa;
+}
+
+// Aplica a linha "P;username;fonte;cor;sons;fundo". Valores fora das listas invalidam a linha inteira
+bool aplicarTema(Usuario& usuario, const Campos& c) {
+    if (c.size() != 6 || !Tema::fonteValida(c[2]) || !Tema::corValida(c[3]) ||
+        !Tema::audioValida(c[4]) || !Tema::corFundoValida(c[5])) {
+        return false;
+    }
+    Tema& tema = usuario.getTema();
+    tema.mudarFonte(c[2]);
+    tema.mudarCor(c[3]);
+    tema.mudarEstSons(c[4]);
+    tema.mudarCorFundo(c[5]);
+    return true;
+}
+
 }
 
 Repositorio::Repositorio(std::string pasta) : _pasta(pasta), _carregado(false) {}
@@ -239,9 +262,32 @@ void Repositorio::carregarJogos(const Usuarios& usuarios, Loja& loja) {
 void Repositorio::carregarJogadores(const Usuarios& usuarios, const Loja& loja) {
     const std::string arquivo = _pasta + "/jogadores.txt";
     auto jogadores = jogadoresPorUsername(usuarios);
+    auto todos = usuariosPorUsername(usuarios);
 
     for (const std::string& linha : lerLinhas(arquivo)) {
         Campos c = dividir(linha);
+
+        // P (tema) vale para qualquer usuario; N (notificacoes) so para jogadores
+        if (c.size() >= 3 && c[0] == "P") {
+            if (!todos.count(c[1]) || !aplicarTema(*todos[c[1]], c)) {
+                avisar(arquivo, linha);
+            }
+            continue;
+        }
+        if (c.size() >= 3 && c[0] == "N") {
+            if (!jogadores.count(c[1]) || c.size() != 3 || (c[2] != "0" && c[2] != "1")) {
+                avisar(arquivo, linha);
+                continue;
+            }
+            Configuracoes& config = jogadores[c[1]]->getConfig();
+            if (c[2] == "1") {
+                config.ativarNotif();
+            } else {
+                config.desativarNotif();
+            }
+            continue;
+        }
+
         if (c.size() < 3 || !jogadores.count(c[1])) {
             avisar(arquivo, linha);
             continue;
@@ -327,13 +373,21 @@ bool Repositorio::salvarJogos(const Loja& loja) const {
 bool Repositorio::salvarJogadores(const Usuarios& usuarios) const {
     std::ostringstream saida;
     saida << "# S;username;saldo\n# G;username;genero\n# F;username;amigo\n"
-          << "# T;username;nome;descricao;objetivo\n# B;username;idJogo;instalado(0/1)\n";
+          << "# T;username;nome;descricao;objetivo\n# B;username;idJogo;instalado(0/1)\n"
+          << "# P;username;fonte;cor;sons;fundo (tema, jogador ou desenvolvedor)\n"
+          << "# N;username;notificacoes(0/1)\n";
     for (const auto& u : usuarios) {
+        const Tema& tema = u->getTema();
+        saida << "P;" << limpar(u->getUsername()) << ';' << limpar(tema.getFonte()) << ';'
+              << limpar(tema.getCorDetalhe()) << ';' << limpar(tema.getAudios()) << ';'
+              << limpar(tema.getCorFundo()) << '\n';
+
         Jogador* j = dynamic_cast<Jogador*>(u.get());
         if (j == nullptr) {
             continue;
         }
         const std::string nome = limpar(j->getUsername());
+        saida << "N;" << nome << ';' << (j->getConfig().getNotificacoes() ? 1 : 0) << '\n';
         saida << "S;" << nome << ';' << paraTexto(j->getSaldo()) << '\n';
         for (const std::string& g : j->getGenFav()) {
             saida << "G;" << nome << ';' << limpar(g) << '\n';

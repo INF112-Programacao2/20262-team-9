@@ -59,7 +59,7 @@ bool Tema::corValida(const std::string& cor){
     const std::vector<std::string>& Tema::coresFundoDisponiveis(){
         static const std::vector<std::string> corFundo = 
         {"Escuro", "Claro", "Azul", "Roxo Galactico", "Verde Jade", 
-        "Carmezin"
+        "Carmesim"
         };
         return corFundo;
     }
@@ -87,7 +87,7 @@ bool Tema::corValida(const std::string& cor){
         
     }
     void Tema::mudarCor(const std::string& novaCor) {
-        if (!novaCor.empty()) 
+        if (corValida(novaCor))
             _corDetalhe = novaCor;
         
     }
