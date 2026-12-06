@@ -1,29 +1,23 @@
-(Windows)
-# Na primeira configuracao, o CMake baixa e compila a SFML automaticamente.
-# E necessario ter conexao com a internet.
-# Gerar aquivos de configuração do CMake na pasta build
-cmake -B build
-# compilar o projeto
-cmake --build build -j4
-# executar o programa
-build\executavel.exe
+Windows:
+mingw32-make
+mingw32-make run
+mingw32-make headless
+mingw32-make clean
 
------------------------------------------------------------
-
-(Linux/WSL)
-# Na primeira configuracao, o CMake baixa e compila a SFML automaticamente.
-# E necessario ter conexao com a internet.
-# instalar dependências do sistema (caso ja tenha, pular para *)
+Linux/WSL:
+# Dependencias necessarias para compilar a SFML
 sudo apt update
 sudo apt install -y build-essential cmake git ninja-build \
     libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
-    libudev-dev libgl1-mesa-dev \
-    libopenal-dev libflac-dev libvorbis-dev \
-    libfreetype-dev libharfbuzz-dev libmbedtls-dev libssh2-1-dev
-    
-# *configurar build limpa
-cmake -S . -B build-wsl -G Ninja -DCMAKE_BUILD_TYPE=Release
-# compilar
-cmake --build build-wsl -- -j$(nproc)
-# executar
-./build-wsl/executavel
+    libudev-dev libgl1-mesa-dev libfreetype-dev \
+    libharfbuzz-dev
+
+# Compilar, executar e limpar usando o Makefile
+make
+make run
+make headless
+make clean
+
+O CMakeLists.txt do repositorio nao e usado por esses comandos. O Makefile chama
+o CMake apenas dentro do codigo-fonte upstream da SFML, pois essa dependencia
+fornece seu proprio sistema de compilacao baseado em CMake.
