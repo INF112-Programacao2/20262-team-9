@@ -1,0 +1,13 @@
+Coloque aqui as imagens dos jogos, com estes nomes (o caminho esta em arquivosInformacoes/jogos.txt):
+Exemplos:
+
+god_of_war.jpg
+minecraft.jpg
+gta_v.jpg
+the_witcher_3.jpg
+celeste.jpg
+stardew_valley.jpg
+hollow_knight.jpg
+forza_horizon_5.jpg
+clique_bobo.jpg
+monstro_bobo.jpg

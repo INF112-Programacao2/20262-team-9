@@ -1,0 +1,46 @@
+# J;id;tipo;desenvolvedor;nome;armazenamento;genero;preco;faixaEtaria;descricao;imagem
+# T;idJogo;nome;descricao;objetivo
+# A;idJogo;autor;nota;comentario
+J;1;Jogavel;santamonica;God of War;70;Acao;199.9;18;Kratos e seu filho Atreus cruzam os reinos nordicos em uma jornada de acao e mitologia.;assets/jogos/god_of_war.jpg
+T;1;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;1;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;1;Completista;Termine o jogo;Concluir a historia
+J;2;Jogavel;mojang;Minecraft;1;Sandbox;129.9;10;Mundo aberto feito de blocos para explorar, construir e sobreviver.;assets/jogos/minecraft.jpg
+T;2;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;2;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;2;Completista;Termine o jogo;Concluir a historia
+J;3;Midia;rockstar;GTA V;110;Acao;99.9;18;Tres protagonistas e muito crime em Los Santos, em um mundo aberto de acao.;assets/jogos/gta_v.jpg
+T;3;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;3;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;3;Completista;Termine o jogo;Concluir a historia
+J;4;Jogavel;cdprojektred;The Witcher 3;50;RPG;79.9;18;O bruxo Geralt busca sua filha adotiva em um RPG de mundo aberto cheio de escolhas.;assets/jogos/the_witcher_3.jpg
+T;4;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;4;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;4;Completista;Termine o jogo;Concluir a historia
+J;5;Jogavel;maddymakesgames;Celeste;1.2;Plataforma;36.99;10;Plataforma dificil sobre escalar uma montanha e superar os proprios limites.;assets/jogos/celeste.jpg
+T;5;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;5;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;5;Completista;Termine o jogo;Concluir a historia
+J;6;Jogavel;concernedape;Stardew Valley;0.5;Simulacao;24.99;10;Cuide de uma fazenda, faca amizades e viva com calma em uma cidade pequena.;assets/jogos/stardew_valley.jpg
+T;6;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;6;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;6;Completista;Termine o jogo;Concluir a historia
+J;7;Jogavel;teamcherry;Hollow Knight;9;Aventura;46.99;10;Explore um reino subterraneo de insetos em um jogo de aventura e combate.;assets/jogos/hollow_knight.jpg
+T;7;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;7;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;7;Completista;Termine o jogo;Concluir a historia
+J;8;Midia;playground;Forza Horizon 5;110;Corrida;249.9;0;Corridas em mundo aberto durante um grande festival de carros no Mexico.;assets/jogos/forza_horizon_5.jpg
+T;8;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;8;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;8;Completista;Termine o jogo;Concluir a historia
+J;9;Jogavel;aurora_dev;Clique Bobo;0.012;Casual;0;0;Clicador de biscoitos simples e viciante.;assets/jogos/clique_bobo.jpg
+T;9;Primeiro clique;De o primeiro clique;1 clique
+T;9;Cem cliques;Continue clicando;100 cliques
+T;9;Mil cliques;Os dedos ja doem;1000 cliques
+T;9;Padeiro;Compre o primeiro ajudante;1 ajudante
+T;9;Fabrica;Monte uma fabrica de biscoitos;10 ajudantes
+T;9;Imperio;Domine o mercado;1 milhao de biscoitos
+J;10;Jogavel;aurora_dev;Monstro Bobo;2;Aventura;15.9;10;Cace e treine monstros bobos em batalhas por turnos.;assets/jogos/monstro_bobo.jpg
+T;10;Primeira partida;Jogue pela primeira vez;Abrir o jogo
+T;10;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
+T;10;Completista;Termine o jogo;Concluir a historia
