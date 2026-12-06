@@ -10,6 +10,10 @@
 #include "jogador.hpp"
 #include "desenvolvedor.hpp"
 #include "excecoes.hpp"
+#include "loja.hpp"
+#include "repositorio.hpp"
+#include "executorHeadless.hpp"
+#include "menu/menu.hpp"
 #include <vector>
 
 //carrega os usuarios do arquivo de texto
@@ -169,9 +173,18 @@ void criarConta(std::vector<std::unique_ptr<Usuario>>& usuarios)
     usuarios.push_back(std::move(novoUsuario));
 }
 
-void modoTerminal()
+// Grava jogos, jogadores e biblioteca em arquivo; avisa se algo falhar
+void salvarDados(ContextoMenus& ctx)
 {
-    std::vector<std::unique_ptr<Usuario>> usuarios = carregarUsuarios();
+    if (!ctx.repositorio.salvar(ctx.usuarios, ctx.loja))
+    {
+        std::cerr << "Aviso: nao foi possivel salvar todos os dados." << std::endl;
+    }
+}
+
+// Menu principal do modo terminal: login/cadastro e, depois, os menus de cada tipo de usuario
+void modoTerminal(ContextoMenus& ctx)
+{
     Usuario* usuarioLogado = nullptr;
 
     while (true)
@@ -181,11 +194,13 @@ void modoTerminal()
 
         if (usuarioEstaLogado)
         {
+            const bool ehJogador = usuarioLogado->getTipoUsuario() == TipoUsuario::Jogador;
+
             std::cout << "===== SESSAO INICIADA =====" << std::endl;
             std::cout << "Logado como " << usuarioLogado->getNome()
                       << " (@" << usuarioLogado->getUsername() << ")" << std::endl;
 
-            if (usuarioLogado->getTipoUsuario() == TipoUsuario::Jogador)
+            if (ehJogador)
             {
                 std::cout << "1. Loja\n"
                              "2. Biblioteca\n"
@@ -212,58 +227,114 @@ void modoTerminal()
 
             if (!(std::cin >> opc))
             {
+                if (std::cin.eof())
+                {
+                    // entrada encerrada (ex.: redirecionada): salva e sai, senao o laco nunca termina
+                    usuarioLogado->logout();
+                    salvarDados(ctx);
+                    return;
+                }
                 std::cin.clear();
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
                 std::cerr << "Opcao invalida." << std::endl;
                 continue;
             }
 
-            if (usuarioLogado->getTipoUsuario() == TipoUsuario::Jogador)
+            if (ehJogador)
             {
-                switch (opc)
+                // dynamic_cast seguro: o tipo ja foi checado acima
+                Jogador& jogador = *dynamic_cast<Jogador*>(usuarioLogado);
+                try
                 {
-                case 0:
-                    usuarioLogado->logout();
-                    return;
-                case 1:
-                case 2:
-                case 3:
-                case 4:
-                case 5:
-                case 6:
-                case 7:
-                case 8:
-                    std::cout << "Funcionalidade ainda nao implementada." << std::endl;
-                    break;
-                case 9:
-                    usuarioLogado->logout();
-                    usuarioLogado = nullptr;
-                    std::cout << "Logout realizado." << std::endl;
-                    break;
-                default:
-                    std::cerr << "Opcao invalida." << std::endl;
+                    switch (opc)
+                    {
+                    case 0:
+                        usuarioLogado->logout();
+                        salvarDados(ctx);
+                        return;
+                    case 1:
+                        menuLoja(jogador, ctx);
+                        break;
+                    case 2:
+                        menuBiblioteca(jogador, ctx);
+                        break;
+                    case 3:
+                        menuJogar(jogador, ctx);
+                        break;
+                    case 4:
+                        menuAmigos(jogador, ctx);
+                        break;
+                    case 5:
+                        menuTrofeus(jogador, ctx);
+                        break;
+                    case 6:
+                        menuRecomendacoes(jogador, ctx);
+                        break;
+                    case 7:
+                        menuSaldo(jogador);
+                        break;
+                    case 8:
+                        menuPersonalizacao(jogador);
+                        break;
+                    case 9:
+                        usuarioLogado->logout();
+                        usuarioLogado = nullptr;
+                        salvarDados(ctx);
+                        std::cout << "Logout realizado." << std::endl;
+                        break;
+                    default:
+                        std::cerr << "Opcao invalida." << std::endl;
+                    }
+                }
+                catch (const ExcecaoConsole& e)
+                {
+                    std::cerr << "Erro: " << e.what() << std::endl;
+                }
+                catch (const std::exception& e)
+                {
+                    std::cerr << "Erro inesperado: " << e.what() << std::endl;
                 }
             }
             else
             {
-                switch (opc)
+                Desenvolvedor& dev = *dynamic_cast<Desenvolvedor*>(usuarioLogado);
+                try
                 {
-                case 0:
-                    usuarioLogado->logout();
-                    return;
-                case 1:
-                case 2:
-                case 3:
-                case 4:
-                    std::cout << "Funcionalidade ainda nao implementada." << std::endl;
-                    break;
-                case 5:
-                    usuarioLogado->logout();
-                    usuarioLogado = nullptr;
-                    std::cout << "Logout realizado." << std::endl;
-                    break;
-                default:
-                    std::cerr << "Opcao invalida." << std::endl;
+                    switch (opc)
+                    {
+                    case 0:
+                        usuarioLogado->logout();
+                        salvarDados(ctx);
+                        return;
+                    case 1:
+                        menuCadastrarJogo(dev, ctx);
+                        break;
+                    case 2:
+                        menuGerenciarJogos(dev);
+                        break;
+                    case 3:
+                        menuAvaliacoes(dev);
+                        break;
+                    case 4:
+                        menuPersonalizacao(dev);
+                        break;
+                    case 5:
+                        usuarioLogado->logout();
+                        usuarioLogado = nullptr;
+                        salvarDados(ctx);
+                        std::cout << "Logout realizado." << std::endl;
+                        break;
+                    default:
+                        std::cerr << "Opcao invalida." << std::endl;
+                    }
+                }
+                catch (const ExcecaoConsole& e)
+                {
+                    std::cerr << "Erro: " << e.what() << std::endl;
+                }
+                catch (const std::exception& e)
+                {
+                    std::cerr << "Erro inesperado: " << e.what() << std::endl;
                 }
             }
         }
@@ -274,6 +345,10 @@ void modoTerminal()
 
             if (!(std::cin >> opc))
             {
+                if (std::cin.eof())
+                {
+                    return;
+                }
                 std::cin.clear();
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
                 std::cerr << "Opcao invalida." << std::endl;
@@ -283,10 +358,10 @@ void modoTerminal()
             switch (opc)
             {
             case 1:
-                realizarLogin(usuarios, usuarioLogado);
+                realizarLogin(ctx.usuarios, usuarioLogado);
                 break;
             case 2:
-                criarConta(usuarios);
+                criarConta(ctx.usuarios);
                 break;
             case 0:
                 return;
@@ -297,57 +372,97 @@ void modoTerminal()
     }
 }
 
-void modoGrafico() {}
+// Modo grafico (SFML) ainda nao integrado
+void modoGrafico()
+{
+    std::cout << "O modo grafico ainda nao esta disponivel. Use o modo terminal." << std::endl;
+}
 
 int main(int argc, char *argv[])
 {
-    //std::vector<Usuario> usuarios;
+    // Dados compartilhados pelos dois modos de operacao
+    std::vector<std::unique_ptr<Usuario>> usuarios = carregarUsuarios();
+    Loja loja;
+    Repositorio repositorio;
+
+    try
+    {
+        // Le jogos.txt e jogadores.txt (se existirem); deve vir depois de carregar os usuarios
+        repositorio.carregar(usuarios, loja);
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << "Erro ao carregar os dados: " << e.what() << std::endl;
+        return 1;
+    }
+
+    // Modo headless: ./executavel entrada.txt saida.txt
     if (argc == 3)
     {
-        // modo headless
-    }
-    else
-    {
-        while (true)
+        try
         {
-            int opc = 0;
-            std::cout << "===== ESCOLHA O MODO DE VISUALIZACAO =====" << std::endl;
-            std::cout << "1. Modo UI" << std::endl;
-            std::cout << "2. Modo terminal" << std::endl;
-            std::cout << "0. Sair" << std::endl;
+            ExecutorLote executor(usuarios, loja, repositorio);
+            return executor.executar(argv[1], argv[2]);
+        }
+        catch (const std::exception &e)
+        {
+            std::cerr << "Erro: " << e.what() << std::endl;
+            return 1;
+        }
+    }
 
-            std::cin >> opc;
+    // Modo interativo
+    ContextoMenus ctx{usuarios, loja, repositorio, {}};
 
-            try
+    while (true)
+    {
+        int opc = 0;
+        std::cout << "===== ESCOLHA O MODO DE VISUALIZACAO =====" << std::endl;
+        std::cout << "1. Modo UI" << std::endl;
+        std::cout << "2. Modo terminal" << std::endl;
+        std::cout << "0. Sair" << std::endl;
+
+        if (!(std::cin >> opc))
+        {
+            if (std::cin.eof())
             {
-                switch (opc)
-                {
-                case 1:
-                    modoGrafico();
-                    break;
-                case 2:
-                    modoTerminal();
-                    break;
-                case 0:
-                    return 0;
-                default:
-                    throw std::invalid_argument("Opcao invalida.");
-                }
+                return 0;
             }
-            catch (const std::invalid_argument &e)
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cerr << "Opcao invalida." << std::endl;
+            continue;
+        }
+
+        try
+        {
+            switch (opc)
             {
-                std::cerr << e.what() << std::endl;
+            case 1:
+                modoGrafico();
+                break;
+            case 2:
+                modoTerminal(ctx);
+                break;
+            case 0:
+                return 0;
+            default:
+                throw std::invalid_argument("Opcao invalida.");
             }
-            // Excecoes proprias (SaldoInsuficiente, MemoriaCheia...) herdam de ExcecaoConsole
-            catch (const ExcecaoConsole &e)
-            {
-                std::cerr << "Erro: " << e.what() << std::endl;
-            }
-            // Rede de seguranca: qualquer outra excecao padrao tambem nao derruba o programa
-            catch (const std::exception &e)
-            {
-                std::cerr << "Erro inesperado: " << e.what() << std::endl;
-            }
+        }
+        catch (const std::invalid_argument &e)
+        {
+            std::cerr << e.what() << std::endl;
+        }
+        // Excecoes proprias (SaldoInsuficiente, MemoriaCheia...) herdam de ExcecaoConsole
+        catch (const ExcecaoConsole &e)
+        {
+            std::cerr << "Erro: " << e.what() << std::endl;
+        }
+        // Rede de seguranca: qualquer outra excecao padrao tambem nao derruba o programa
+        catch (const std::exception &e)
+        {
+            std::cerr << "Erro inesperado: " << e.what() << std::endl;
         }
     }
 
