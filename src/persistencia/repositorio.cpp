@@ -1,4 +1,5 @@
 #include "../../include/persistencia/repositorio.hpp"
+#include "../../include/loja/excecoes.hpp"
 #include "../../include/item/jogojogavel.hpp"
 #include "../../include/item/jogomidia.hpp"
 #include "../../include/social/avaliacao.hpp"
@@ -282,9 +283,17 @@ void Repositorio::carregarJogadores(const Usuarios& usuarios, const Loja& loja) 
                 continue;
             }
             j->getBiblioteca().adicionarJogo(jogo);
-            if (c[3] == "1" && !j->getBiblioteca().instalar(jogo)) {
-                std::cerr << "Nao foi possivel reinstalar " << jogo->getNome() << " para "
-                          << j->getUsername() << ": " << j->getBiblioteca().getUltimoErro() << std::endl;
+            if (c[3] == "1") {
+                // instalar() pode lancar MemoriaCheia; captura para o carregamento continuar
+                try {
+                    if (!j->getBiblioteca().instalar(jogo)) {
+                        std::cerr << "Nao foi possivel reinstalar " << jogo->getNome() << " para "
+                                  << j->getUsername() << ": " << j->getBiblioteca().getUltimoErro() << std::endl;
+                    }
+                } catch (const MemoriaCheia& e) {
+                    std::cerr << "Nao foi possivel reinstalar " << jogo->getNome() << " para "
+                              << j->getUsername() << ": " << e.what() << std::endl;
+                }
             }
         } else {
             avisar(arquivo, linha);

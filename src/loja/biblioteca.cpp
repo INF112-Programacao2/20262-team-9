@@ -1,23 +1,28 @@
 #include "../../include/loja/biblioteca.hpp"
+#include "../../include/loja/excecoes.hpp"
 #include <algorithm>
 #include <stdexcept>
 #include <vector>
 
 int Biblioteca::_proximoId = 1;
 
+// Funcao auxiliar: verifica se o jogo esta dentro de uma lista
 static bool contem(const std::vector<Item*>& lista, const Item* jogo) {
     return std::find(lista.begin(), lista.end(), jogo) != lista.end();
 }
 
+// Funcao auxiliar: remove o jogo de uma lista (nao faz nada se ele nao estiver la)
 static void tirar(std::vector<Item*>& lista, const Item* jogo) {
     lista.erase(std::remove(lista.begin(), lista.end(), jogo), lista.end());
 }
 
+// Guarda o motivo da falha em _ultimoErro e devolve false
 bool Biblioteca::falhar(const std::string& motivo) {
     _ultimoErro = motivo;
     return false;
 }
 
+// Devolve o texto do ultimo erro ocorrido na biblioteca
 const std::string& Biblioteca::getUltimoErro() const {
     return _ultimoErro;
 }
@@ -40,31 +45,27 @@ Biblioteca::Biblioteca(int id):_idBiblioteca(atribuirId(id)){}
 Biblioteca::~Biblioteca(){}
 
 // Instala um jogo adquirido.
+// Erros comuns devolvem false (motivo em getUltimoErro); falta de espaco lanca MemoriaCheia.
 bool Biblioteca::instalar(Item* jogo) {
-<<<<<<< Updated upstream
+    // Jogo inexistente e erro de argumento
     if (jogo == nullptr) {
         throw std::invalid_argument("O jogo nao pode estar vazio");
-=======
-    // So pode instalar o que e seu ou o que recebeu emprestado
-    if (!possui(jogo) && !foiRecebido(jogo)) {
-        return falhar("O jogo nao esta na biblioteca.");
     }
-    // Um jogo que o dono emprestou fica inacessivel para ele
-    if (estaCedido(jogo)) {
-        return falhar("O jogo esta emprestado a outro jogador.");
->>>>>>> Stashed changes
-    }
+    // Precisa estar na biblioteca (jogos recebidos por emprestimo tambem contam como possuidos)
     if (!possui(jogo)) {
         return falhar("Voce nao possui esse jogo.");
     }
+    // Um jogo que o dono emprestou fica inacessivel para ele
     if (estaCedido(jogo)) {
         return falhar("Esse jogo esta emprestado.");
     }
+    // Nao instala duas vezes
     if (contem(_jogosInstalados, jogo)) {
         return falhar("O jogo ja esta instalado.");
     }
+    // Sem espaco livre: lanca a excecao propria com os valores envolvidos
     if (jogo->getArmazenamento() > getEspacoLivre()) {
-        return falhar("Espaco insuficiente no armazenamento.");
+        throw MemoriaCheia(jogo->getArmazenamento(), getEspacoLivre());
     }
     _jogosInstalados.push_back(jogo);
     _ultimoErro.clear();
@@ -131,11 +132,12 @@ double Biblioteca::getEspacoLivre() const {
     return CAPACIDADE_GB - getEspacoUsado();
 }
 
-<<<<<<< Updated upstream
+// Verdadeiro se o dono emprestou este jogo para alguem
 bool Biblioteca::estaCedido(const Item* jogo) const {
     return contem(_jogosCedidos, jogo);
 }
 
+// Verdadeiro se este jogo chegou por emprestimo
 bool Biblioteca::foiRecebido(const Item* jogo) const {
     return contem(_jogosRecebidos, jogo);
 }
@@ -154,15 +156,18 @@ bool Biblioteca::ceder(Item* jogo) {
     if (foiRecebido(jogo)) {
         return falhar("Um jogo recebido por emprestimo nao pode ser emprestado.");
     }
-    tirar(_jogosInstalados, jogo);
-    _jogosCedidos.push_back(jogo);
+    tirar(_jogosInstalados, jogo);   // o dono nao joga enquanto o jogo estiver emprestado
+    _jogosCedidos.push_back(jogo);   // registra que o jogo esta com outra pessoa
     return true;
 }
 
+// O dono recupera o jogo emprestado (tira da lista de cedidos)
 void Biblioteca::retomar(Item* jogo) {
     tirar(_jogosCedidos, jogo);
 }
 
+// O receptor recebe um jogo emprestado: entra em "adquiridos" (para poder instalar)
+// e tambem em "recebidos" (para saber que nao e dele de verdade)
 bool Biblioteca::receberEmprestado(Item* jogo) {
     if (jogo == nullptr) {
         throw std::invalid_argument("O jogo nao pode estar vazio");
@@ -171,57 +176,11 @@ bool Biblioteca::receberEmprestado(Item* jogo) {
         return falhar("O receptor ja possui esse jogo.");
     }
     _jogosAdquiridos.push_back(jogo);
-=======
-// ---------------------------------------------------------------
-// Funcoes que estavam declaradas no .hpp mas sem implementacao
-// ---------------------------------------------------------------
-
-// Guarda o motivo da falha em _ultimoErro e devolve false
-bool Biblioteca::falhar(const std::string& motivo) {
-    _ultimoErro = motivo;
-    return false;
-}
-
-// Devolve o texto do ultimo erro ocorrido na biblioteca
-const std::string& Biblioteca::getUltimoErro() const {
-    return _ultimoErro;
-}
-
-// O dono empresta o jogo: ele sai do uso do dono (desinstala) e fica na lista de cedidos
-bool Biblioteca::ceder(Item* jogo) {
-    if (jogo == nullptr || !possui(jogo)) {
-        return falhar("So e possivel emprestar um jogo que voce possui.");
-    }
-    if (estaCedido(jogo)) {
-        return falhar("O jogo ja esta emprestado.");
-    }
-    desinstalar(jogo);              // dono nao joga enquanto estiver emprestado
-    _jogosCedidos.push_back(jogo);  // registra que o jogo esta com outra pessoa
-    return true;
-}
-
-// O dono recupera o jogo emprestado (tira da lista de cedidos)
-void Biblioteca::retomar(Item* jogo) {
-    auto it = std::find(_jogosCedidos.begin(), _jogosCedidos.end(), jogo);
-    if (it != _jogosCedidos.end()) {
-        _jogosCedidos.erase(it);
-    }
-}
-
-// O receptor recebe um jogo emprestado (nao entra em "adquiridos", pois nao e dele)
-bool Biblioteca::receberEmprestado(Item* jogo) {
-    if (jogo == nullptr) {
-        return falhar("O jogo nao pode estar vazio.");
-    }
-    if (possui(jogo) || foiRecebido(jogo)) {
-        return falhar("Voce ja tem acesso a esse jogo.");
-    }
->>>>>>> Stashed changes
     _jogosRecebidos.push_back(jogo);
     return true;
 }
 
-<<<<<<< Updated upstream
+// Remove o jogo de todas as listas (usado na devolucao do emprestimo)
 bool Biblioteca::removerJogo(Item* jogo) {
     if (!possui(jogo)) {
         return false;
@@ -232,25 +191,3 @@ bool Biblioteca::removerJogo(Item* jogo) {
     tirar(_jogosRecebidos, jogo);
     return true;
 }
-=======
-// Remove um jogo recebido por emprestimo (devolucao): desinstala e tira da lista
-bool Biblioteca::removerJogo(Item* jogo) {
-    auto it = std::find(_jogosRecebidos.begin(), _jogosRecebidos.end(), jogo);
-    if (it == _jogosRecebidos.end()) {
-        return falhar("Esse jogo nao foi recebido por emprestimo.");
-    }
-    desinstalar(jogo);
-    _jogosRecebidos.erase(it);
-    return true;
-}
-
-// Verdadeiro se o dono emprestou este jogo para alguem
-bool Biblioteca::estaCedido(const Item* jogo) const {
-    return std::find(_jogosCedidos.begin(), _jogosCedidos.end(), jogo) != _jogosCedidos.end();
-}
-
-// Verdadeiro se este jogo chegou por emprestimo
-bool Biblioteca::foiRecebido(const Item* jogo) const {
-    return std::find(_jogosRecebidos.begin(), _jogosRecebidos.end(), jogo) != _jogosRecebidos.end();
-}
->>>>>>> Stashed changes

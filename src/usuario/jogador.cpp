@@ -1,9 +1,11 @@
 #include <iostream>
 #include <string>
+#include <stdexcept>
 #include <vector>
 #include "../../include/usuario/jogador.hpp"
 #include "../../include/loja/cartao.hpp"
 #include "../../include/social/avaliacao.hpp"
+#include "../../include/loja/excecoes.hpp"
 #include "../../include/social/notificacao.hpp"
 #include "../../include/social/pedidoAmizade.hpp"
 
@@ -47,16 +49,23 @@ Avaliacao Jogador::avaliarJogo(int nota, const std::string& comentario) {
 }
 
 // Processa a compra de um item da Loja, debitando saldo e adicionando à Biblioteca
+// Em caso de erro lanca excecao; se chegar ao fim, a compra deu certo (retorna true)
 bool Jogador::comprarJogo(Item* jogo) {
+    // Jogo inexistente: argumento invalido
     if (jogo == nullptr) {
-        return false;
+        throw std::invalid_argument("O jogo nao pode estar vazio.");
     }
-    if (_saldo >= jogo->getPreco()) {
-        _saldo -= jogo->getPreco();
-        _biblioteca.adicionarJogo(jogo);
-        return true;
+    // Evita cobrar duas vezes pelo mesmo jogo
+    if (_biblioteca.possui(jogo)) {
+        throw std::invalid_argument("Voce ja possui este jogo.");
     }
-    return false;
+    // Saldo menor que o preco: excecao propria com os valores envolvidos
+    if (_saldo < jogo->getPreco()) {
+        throw SaldoInsuficiente(jogo->getPreco(), _saldo);
+    }
+    _saldo -= jogo->getPreco();        // debita o preco
+    _biblioteca.adicionarJogo(jogo);   // coloca o jogo na biblioteca
+    return true;
 }
 
 // Adiciona um troféu conquistado à coleção do perfil

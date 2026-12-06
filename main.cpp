@@ -9,6 +9,7 @@
 #include "usuario.hpp"
 #include "jogador.hpp"
 #include "desenvolvedor.hpp"
+#include "excecoes.hpp"
 #include <vector>
 
 std::vector<std::unique_ptr<Usuario>> carregarUsuarios()
@@ -265,6 +266,16 @@ int main(int argc, char *argv[])
             catch (const std::invalid_argument &e)
             {
                 std::cerr << e.what() << std::endl;
+            }
+            // Excecoes proprias (SaldoInsuficiente, MemoriaCheia...) herdam de ExcecaoConsole
+            catch (const ExcecaoConsole &e)
+            {
+                std::cerr << "Erro: " << e.what() << std::endl;
+            }
+            // Rede de seguranca: qualquer outra excecao padrao tambem nao derruba o programa
+            catch (const std::exception &e)
+            {
+                std::cerr << "Erro inesperado: " << e.what() << std::endl;
             }
         }
     }
