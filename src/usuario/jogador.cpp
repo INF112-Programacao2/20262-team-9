@@ -166,6 +166,22 @@ const std::vector<Trofeu>& Jogador::getTrofeus() const {
     return _trofeusConc;
 }
 
+std::vector<Cartao>& Jogador::getCartoes() {
+    return _cartoes;
+}
+
+Configuracoes& Jogador::getConfig() {
+    return _config;
+}
+
+std::vector<Notificacao>& Jogador::getNotificacoes() {
+    return _caixaNotif;
+}
+
+std::vector<PedidoAmizade>& Jogador::getPedidos() {
+    return _pedidosAmizade;
+}
+
 void Jogador::jogar() {
     std::cout << "Iniciando sessao de jogo." << std::endl;
 }

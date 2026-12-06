@@ -85,6 +85,10 @@ public:
     Biblioteca& getBiblioteca();
     const std::vector<Jogador*>& getAmigos() const;
     const std::vector<Trofeu>& getTrofeus() const;
+    std::vector<Cartao>& getCartoes();
+    Configuracoes& getConfig();
+    std::vector<Notificacao>& getNotificacoes();
+    std::vector<PedidoAmizade>& getPedidos();
 
     // *** POLIMOSFISMO ***
     void jogar() override;
