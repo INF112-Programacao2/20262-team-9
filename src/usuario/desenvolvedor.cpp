@@ -1,4 +1,5 @@
 #include "../../include/usuario/desenvolvedor.hpp"
+#include <algorithm>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -33,6 +34,38 @@ void Desenvolvedor::removerJogo(Item* jogo) {
             return;
         }
     }
+}
+
+static bool eDoDev(const std::vector<Item*>& lista, const Item* jogo) {
+    return jogo != nullptr && std::find(lista.begin(), lista.end(), jogo) != lista.end();
+}
+
+bool Desenvolvedor::alterarPreco(Item* jogo, double novoPreco) {
+    if (jogo == nullptr) {
+        throw std::invalid_argument("O jogo nao pode estar vazio");
+    }
+    if (!(novoPreco >= 0)) {
+        throw std::invalid_argument("O preco nao pode ser negativo");
+    }
+    if (!eDoDev(_jogosPublicados, jogo)) {
+        return false;
+    }
+    jogo->setPreco(novoPreco);
+    return true;
+}
+
+bool Desenvolvedor::alterarTamanho(Item* jogo, double novoTamanho) {
+    if (jogo == nullptr) {
+        throw std::invalid_argument("O jogo nao pode estar vazio");
+    }
+    if (!(novoTamanho > 0)) {
+        throw std::invalid_argument("O tamanho deve ser maior que zero");
+    }
+    if (!eDoDev(_jogosPublicados, jogo)) {
+        return false;
+    }
+    jogo->setArmazenamento(novoTamanho);
+    return true;
 }
 
 const std::vector<Item*>& Desenvolvedor::getJogosPublicados() const {
