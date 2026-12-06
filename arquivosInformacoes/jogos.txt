@@ -33,14 +33,4 @@ J;8;Midia;playground;Forza Horizon 5;110;Corrida;249.9;0;Corridas em mundo abert
 T;8;Primeira partida;Jogue pela primeira vez;Abrir o jogo
 T;8;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
 T;8;Completista;Termine o jogo;Concluir a historia
-J;9;Jogavel;aurora_dev;Clique Bobo;0.012;Casual;0;0;Clicador de biscoitos simples e viciante.;assets/jogos/clique_bobo.jpg
-T;9;Primeiro clique;De o primeiro clique;1 clique
-T;9;Cem cliques;Continue clicando;100 cliques
-T;9;Mil cliques;Os dedos ja doem;1000 cliques
-T;9;Padeiro;Compre o primeiro ajudante;1 ajudante
-T;9;Fabrica;Monte uma fabrica de biscoitos;10 ajudantes
-T;9;Imperio;Domine o mercado;1 milhao de biscoitos
-J;10;Jogavel;aurora_dev;Monstro Bobo;2;Aventura;15.9;10;Cace e treine monstros bobos em batalhas por turnos.;assets/jogos/monstro_bobo.jpg
-T;10;Primeira partida;Jogue pela primeira vez;Abrir o jogo
-T;10;Dedicado;Jogue por muito tempo;Acumular 10 horas de jogo
-T;10;Completista;Termine o jogo;Concluir a historia
+
