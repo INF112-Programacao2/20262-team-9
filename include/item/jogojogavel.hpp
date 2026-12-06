@@ -16,6 +16,15 @@ public:
 
     // Sobrescrita polimórfica: carrega o executável digital do jogo
     bool executar() override;
+    //Verdadeiro se o jogador venceu a ultima partida, so entao ganha trofeu
+    bool venceuUltimaPartida() const;
+    //Modo automatico: o jogo se joga sozinho, sem ler o teclado (headless)
+    static void setModoAutomatico(bool ligado);
+    static bool isAutomatico();
+
+protected:
+    bool _venceu; // resultado da ultima partida
+    static bool _automatico; // compartilhado por todos os jogos
 };
 
 #endif

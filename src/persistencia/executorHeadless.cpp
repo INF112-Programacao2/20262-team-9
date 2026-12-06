@@ -5,6 +5,7 @@
 #include "../../include/social/pedidoAmizade.hpp"
 #include "../../include/usuario/desenvolvedor.hpp"
 #include "../../include/usuario/jogador.hpp"
+#include "../../include/item/jogojogavel.hpp"
 #include <algorithm>
 #include <cctype>
 #include <ctime>
@@ -419,6 +420,7 @@ void ExecutorLote::escreverEstadoFinal(std::ostream& saida) const {
 }
 
 int ExecutorLote::executar(const std::string& arquivoEntrada, const std::string& arquivoSaida) {
+    JogoJogavel::setModoAutomatico(true);
     std::ifstream entrada(arquivoEntrada);
     if (!entrada.is_open()) {
         std::cerr << "Nao foi possivel abrir o arquivo de entrada: " << arquivoEntrada << std::endl;

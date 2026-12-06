@@ -4,6 +4,7 @@
 #include "../../include/social/avaliacao.hpp"
 #include "../../include/usuario/desenvolvedor.hpp"
 #include "../../include/usuario/jogador.hpp"
+#include "../../include/item/fabricajogos.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -182,7 +183,7 @@ Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, c
     }
     std::unique_ptr<Item> jogo;
     if (jogavel) {
-        jogo = std::make_unique<JogoJogavel>(0, dev, nome, armazenamento, genero, preco, faixaEtaria);
+        jogo = criarJogoJogavel(0, dev, nome, armazenamento, genero, preco, faixaEtaria);
     } else {
         jogo = std::make_unique<JogoMidia>(0, dev, nome, armazenamento, genero, preco, faixaEtaria);
     }
@@ -219,7 +220,7 @@ void Repositorio::carregarJogos(const Usuarios& usuarios, Loja& loja) {
                 }
                 std::unique_ptr<Item> jogo;
                 if (c[2] == "Jogavel") {
-                    jogo = std::make_unique<JogoJogavel>(id, devs[c[3]], c[4], arm, c[6], preco, faixa);
+                    jogo = criarJogoJogavel(id, devs[c[3]], c[4], arm, c[6], preco, faixa);
                 } else if (c[2] == "Midia") {
                     jogo = std::make_unique<JogoMidia>(id, devs[c[3]], c[4], arm, c[6], preco, faixa);
                 } else {

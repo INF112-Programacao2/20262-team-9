@@ -7,8 +7,16 @@ JogoJogavel::JogoJogavel(int id, Desenvolvedor* dev, std::string nome, double ar
 std::string genero, double preco, int faixaEtaria)
 :Item(id, dev, nome, armazenamento, genero, preco, faixaEtaria){}
 
+bool JogoJogavel::_automatico = false;
+
+void JogoJogavel::setModoAutomatico(bool ligado){ _automatico = ligado; }
+bool JogoJogavel::isAutomatico(){ return _automatico; }
+bool JogoJogavel::venceuUltimaPartida() const { return _venceu; }
+
 // Executa o jogo digital instalado.
 bool JogoJogavel::executar(){
+    // Jogo generico (sem regras proprias): jogar uma sessao conta como vitoria
     std::cout << "Carregando " << nome << "..." << std::endl;
+    _venceu = true;
     return true;
 }
