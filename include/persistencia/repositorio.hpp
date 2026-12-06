@@ -11,6 +11,7 @@
 class Desenvolvedor;
 
 /* Guarda e recupera os jogos e os dados dos jogadores em arquivos de texto.
+ * - É dona dos Item criados (deve viver mais que a Loja e os usuários).
  * - jogos.txt: jogos, troféus e avaliações.
  * - jogadores.txt: saldo, gêneros favoritos, amigos, troféus e biblioteca.
  */
@@ -38,7 +39,8 @@ public:
     // Cria o jogo, coloca na loja e publica no desenvolvedor.
     // Lança invalid_argument para dados inválidos ou texto com ponto e vírgula
     Item* cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, const std::string& nome,
-                        double armazenamento, const std::string& genero, double preco, int faixaEtaria);
+                        double armazenamento, const std::string& genero, double preco, int faixaEtaria,
+                        const std::string& descricao = "", const std::string& imagem = "");
 };
 
 #endif

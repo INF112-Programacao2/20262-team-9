@@ -1,5 +1,4 @@
 #include "../../include/persistencia/repositorio.hpp"
-#include "../../include/loja/excecoes.hpp"
 #include "../../include/item/jogojogavel.hpp"
 #include "../../include/item/jogomidia.hpp"
 #include "../../include/social/avaliacao.hpp"
@@ -150,12 +149,13 @@ bool Repositorio::salvar(const Usuarios& usuarios, const Loja& loja) const {
 }
 
 Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, const std::string& nome,
-                                 double armazenamento, const std::string& genero, double preco, int faixaEtaria) {
+                                 double armazenamento, const std::string& genero, double preco, int faixaEtaria,
+                                 const std::string& descricao, const std::string& imagem) {
     if (dev == nullptr) {
         throw std::invalid_argument("O desenvolvedor nao pode estar vazio.");
     }
-    if (temSeparador(nome) || temSeparador(genero)) {
-        throw std::invalid_argument("Nome e genero nao podem ter ponto e virgula.");
+    if (temSeparador(nome) || temSeparador(genero) || temSeparador(descricao) || temSeparador(imagem)) {
+        throw std::invalid_argument("Os textos nao podem ter ponto e virgula.");
     }
     std::unique_ptr<Item> jogo;
     if (jogavel) {
@@ -166,6 +166,8 @@ Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, c
     Item* ponteiro = jogo.get();
     _jogos.push_back(std::move(jogo));
     loja.adicionarAoCatalogo(ponteiro);
+    ponteiro->setDescricao(descricao);
+    ponteiro->setImagem(imagem);
     dev->publicarJogo(ponteiro);
     return ponteiro;
 }
@@ -184,7 +186,7 @@ void Repositorio::carregarJogos(const Usuarios& usuarios, Loja& loja) {
     for (const std::string& linha : lerLinhas(arquivo)) {
         Campos c = dividir(linha);
         try {
-            if (c[0] == "J" && c.size() == 9) {
+            if (c[0] == "J" && (c.size() == 9 || c.size() == 11)) {
                 int id = 0, faixa = 0;
                 double arm = 0, preco = 0;
                 if (!lerNumero(c[1], id) || !lerNumero(c[5], arm) ||
@@ -206,6 +208,10 @@ void Repositorio::carregarJogos(const Usuarios& usuarios, Loja& loja) {
                 porId[id] = ponteiro;
                 loja.adicionarAoCatalogo(ponteiro);
                 devs[c[3]]->publicarJogo(ponteiro);
+                if (c.size() == 11) {
+                    ponteiro->setDescricao(c[9]);
+                    ponteiro->setImagem(c[10]);
+                }
             } else if (c[0] == "T" && c.size() == 5) {
                 int id = 0;
                 if (!lerNumero(c[1], id) || !porId.count(id)) {
@@ -283,17 +289,9 @@ void Repositorio::carregarJogadores(const Usuarios& usuarios, const Loja& loja) 
                 continue;
             }
             j->getBiblioteca().adicionarJogo(jogo);
-            if (c[3] == "1") {
-                // instalar() pode lancar MemoriaCheia; captura para o carregamento continuar
-                try {
-                    if (!j->getBiblioteca().instalar(jogo)) {
-                        std::cerr << "Nao foi possivel reinstalar " << jogo->getNome() << " para "
-                                  << j->getUsername() << ": " << j->getBiblioteca().getUltimoErro() << std::endl;
-                    }
-                } catch (const MemoriaCheia& e) {
-                    std::cerr << "Nao foi possivel reinstalar " << jogo->getNome() << " para "
-                              << j->getUsername() << ": " << e.what() << std::endl;
-                }
+            if (c[3] == "1" && !j->getBiblioteca().instalar(jogo)) {
+                std::cerr << "Nao foi possivel reinstalar " << jogo->getNome() << " para "
+                          << j->getUsername() << ": " << j->getBiblioteca().getUltimoErro() << std::endl;
             }
         } else {
             avisar(arquivo, linha);
@@ -303,7 +301,7 @@ void Repositorio::carregarJogadores(const Usuarios& usuarios, const Loja& loja) 
 
 bool Repositorio::salvarJogos(const Loja& loja) const {
     std::ostringstream saida;
-    saida << "# J;id;tipo;desenvolvedor;nome;armazenamento;genero;preco;faixaEtaria\n"
+    saida << "# J;id;tipo;desenvolvedor;nome;armazenamento;genero;preco;faixaEtaria;descricao;imagem\n"
           << "# T;idJogo;nome;descricao;objetivo\n"
           << "# A;idJogo;autor;nota;comentario\n";
     for (const Item* jogo : loja.getCatalogo()) {
@@ -311,7 +309,8 @@ bool Repositorio::salvarJogos(const Loja& loja) const {
         saida << "J;" << jogo->getIdItem() << ';' << (midia ? "Midia" : "Jogavel") << ';'
               << limpar(jogo->getDev()->getUsername()) << ';' << limpar(jogo->getNome()) << ';'
               << paraTexto(jogo->getArmazenamento()) << ';' << limpar(jogo->getGenero()) << ';'
-              << paraTexto(jogo->getPreco()) << ';' << jogo->getFaixaEtaria() << '\n';
+              << paraTexto(jogo->getPreco()) << ';' << jogo->getFaixaEtaria() << ';'
+              << limpar(jogo->getDescricao()) << ';' << limpar(jogo->getImagem()) << '\n';
         for (const Trofeu& t : jogo->getListaTrofeus()) {
             saida << "T;" << jogo->getIdItem() << ';' << limpar(t.getNome()) << ';'
                   << limpar(t.getDescricao()) << ';' << limpar(t.getObjetivo()) << '\n';

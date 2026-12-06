@@ -29,6 +29,8 @@ protected:
     std::vector<Avaliacao*> avaliacoes;
     bool emprestado;
     std::vector<Trofeu> listaTrofeus;
+    std::string descricao;
+    std::string imagem;
 
 private:
     static int _proximoId;
@@ -93,6 +95,19 @@ public:
 
     void setEmprestado(bool valor) { 
         emprestado = valor; 
+    }
+    std::string getDescricao() const {
+        return descricao;
+    }
+    // Caminho da imagem a partir da raiz do projeto (ex: assets/jogos/god_of_war.jpg)
+    std::string getImagem() const {
+        return imagem;
+    }
+    void setDescricao(const std::string& texto) {
+        descricao = texto;
+    }
+    void setImagem(const std::string& caminho) {
+        imagem = caminho;
     }
     void setPreco(double valor) {
         if (!(valor >= 0)) {
