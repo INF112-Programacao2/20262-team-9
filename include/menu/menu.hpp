@@ -1,5 +1,5 @@
-#ifndef MENUS_HPP
-#define MENUS_HPP
+#ifndef MENU_HPP
+#define MENU_HPP
 
 #include <memory>
 #include <vector>
