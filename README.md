@@ -28,5 +28,6 @@ Veja um exemplo de Launcher semelhante(Imagem é meramente ilustrativa).
   <img src="documents/diagrama_de_classe.jpeg" alt="Diagrama de Classes UML" width="800"/>
 </p>
 
-
+# Simulador de Console de Videogame (INF 112)
+Compilar: `make` — Executar: `make run` — Limpar: `make clean`
 

@@ -19,4 +19,4 @@ class PedidoAmizade : public Notificacao{
     Jogador* getDestinatario();
 };
 
-#endif;
+#endif
