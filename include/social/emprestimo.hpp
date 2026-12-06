@@ -19,6 +19,7 @@ private:
     Jogador* _receptor;
     std::tm _dataInicio;
     std::tm _dataFim;
+    bool _ativo;
     static int _proximoId;
 
 public:
@@ -33,6 +34,8 @@ public:
 
     // Finaliza a cessão e devolve o acesso total ao proprietário original
     bool devolver();
+
+    bool isAtivo() const;
 
     Item* getJogoEmprestado() const;
     Jogador* getDono() const;

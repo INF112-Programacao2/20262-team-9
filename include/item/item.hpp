@@ -1,6 +1,7 @@
 #ifndef ITEM_HPP
 #define ITEM_HPP
 
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include "../social/trofeu.hpp"
@@ -92,6 +93,18 @@ public:
 
     void setEmprestado(bool valor) { 
         emprestado = valor; 
+    }
+    void setPreco(double valor) {
+        if (!(valor >= 0)) {
+            throw std::invalid_argument("O preco nao pode ser negativo.");
+        }
+        preco = valor;
+    }
+    void setArmazenamento(double valor) {
+        if (!(valor > 0)) {
+            throw std::invalid_argument("O tamanho deve ser maior que zero.");
+        }
+        armazenamento = valor;
     }
 };
 

@@ -25,6 +25,11 @@ public:
     // Retira um jogo de circulação do catálogo da Loja
     void removerJogo(Item* jogo);
 
+    // Só alteram jogos publicados por este desenvolvedor (false se não for dele).
+    // Lançam invalid_argument para jogo vazio ou valor inválido
+    bool alterarPreco(Item* jogo, double novoPreco);
+    bool alterarTamanho(Item* jogo, double novoTamanho);
+
     const std::vector<Item*>& getJogosPublicados() const;
 
     // ***  POLIMOSFISMO  ***
