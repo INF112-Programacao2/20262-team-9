@@ -1,9 +1,10 @@
 # ============================================================
 # Makefile do Simulador de Console de Videogame
 # Uso:
-#   make        -> compila o projeto e gera o executavel
-#   make run    -> compila e executa o programa
-#   make clean  -> apaga os arquivos gerados pela compilacao
+#   make          -> compila o projeto e gera o executavel
+#   make run      -> compila e executa o programa (modo interativo)
+#   make headless -> executa o modo em lote com exemplos/entrada_exemplo.txt
+#   make clean    -> apaga os arquivos gerados pela compilacao
 # ============================================================
 
 # Compilador
@@ -28,11 +29,12 @@ DEPS := $(OBJS:.o=.d)
 
 # Alvo padrao: ao digitar apenas "make", gera o executavel
 all: $(TARGET)
+
 # Liga todos os .o para formar o executavel
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) $(OBJS) -o $@
 
-# Regra generica: compila cada .cpp em um .o (cria a subpasta se faltar)
+# Regra generica: compila cada .cpp em um .o ou cria a subpasta se faltar
 build/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
@@ -41,12 +43,17 @@ build/%.o: %.cpp
 run: $(TARGET)
 	./$(TARGET)
 
+# "make headless": executa o modo em lote com o arquivo de exemplo e grava saida.txt
+# para usar outro arquivo: ./executavel minha_entrada.txt minha_saida.txt
+headless: $(TARGET)
+	./$(TARGET) exemplos/entrada_exemplo.txt saida.txt
+
 # "make clean": remove objetos e executavel
 clean:
 	rm -rf build $(TARGET)
 
-# Inclui as dependencias de cabecalho (o '-' ignora se ainda nao existem)
+# Inclui as dependencias de cabecalho,o '-' ignora se ainda nao existem
 -include $(DEPS)
 
 # Alvos que nao correspondem a arquivos
-.PHONY: all run clean
+.PHONY: all run headless clean

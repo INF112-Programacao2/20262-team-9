@@ -1,0 +1,39 @@
+# Exemplo de arquivo de entrada do modo headless
+# Uso: ./executavel exemplos/entrada_exemplo.txt saida.txt
+
+CRIAR_DEV Estudio_Teste teste_dev 123
+CADASTRAR_JOGO teste_dev JOGAVEL Clique_Bobo 1.5 Casual 0 0
+CADASTRAR_JOGO teste_dev JOGAVEL Monstro_Bobo 2 RPG 25 10
+CADASTRAR_JOGO teste_dev MIDIA Filme_Interativo 4 Aventura 30 12
+CADASTRAR_JOGO teste_dev JOGAVEL Gigante_Teste 600 RPG 10 0
+
+CRIAR_JOGADOR Ana_Souza ana ana123
+CRIAR_JOGADOR Bruno bruno bruno123
+LISTAR_LOJA
+
+# Compra sem saldo (deve dar ERRO) e depois com saldo
+COMPRAR ana Monstro_Bobo
+ADD_SALDO ana 100
+COMPRAR ana Monstro_Bobo
+COMPRAR ana Monstro_Bobo
+COMPRAR ana Clique_Bobo
+COMPRAR ana Gigante_Teste
+
+# Instalacao, jogo normal, midia e memoria cheia
+INSTALAR ana Clique_Bobo
+INSTALAR ana Gigante_Teste
+JOGAR ana Clique_Bobo
+JOGAR ana Monstro_Bobo
+AVALIAR ana Clique_Bobo 5 Muito_divertido
+
+# Social e emprestimo
+SOLICITAR_AMIZADE ana bruno
+ACEITAR_AMIZADE bruno ana
+EMPRESTAR ana bruno Clique_Bobo 7
+INSTALAR ana Clique_Bobo
+INSTALAR bruno Clique_Bobo
+DEVOLVER bruno Clique_Bobo
+INSTALAR ana Clique_Bobo
+
+# Comando invalido (deve dar ERRO e o lote continua)
+VOAR ana
