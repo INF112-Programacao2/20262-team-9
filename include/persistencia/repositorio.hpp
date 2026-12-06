@@ -11,7 +11,6 @@
 class Desenvolvedor;
 
 /* Guarda e recupera os jogos e os dados dos jogadores em arquivos de texto.
- * - É dona dos Item criados (deve viver mais que a Loja e os usuários).
  * - jogos.txt: jogos, troféus e avaliações.
  * - jogadores.txt: saldo, gêneros favoritos, amigos, troféus e biblioteca.
  */
