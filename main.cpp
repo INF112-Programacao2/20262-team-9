@@ -12,6 +12,7 @@
 #include "excecoes.hpp"
 #include <vector>
 
+//carrega os usuarios do arquivo de texto
 std::vector<std::unique_ptr<Usuario>> carregarUsuarios()
 {
     std::vector<std::unique_ptr<Usuario>> usuarios;
@@ -65,6 +66,7 @@ std::vector<std::unique_ptr<Usuario>> carregarUsuarios()
     return usuarios;
 }
 
+//login, modifica a variavel passada como referencia para apontar pra usuario logado
 void realizarLogin(const std::vector<std::unique_ptr<Usuario>>& usuarios,
                    Usuario*& usuarioLogado)
 {
@@ -118,6 +120,7 @@ void criarConta(std::vector<std::unique_ptr<Usuario>>& usuarios)
     std::cout << "Senha: ";
     std::cin >> senha;
 
+    //find procura o caractere ; e o npos é o retorno quando não encontrou
     if (nome.find(';') != std::string::npos ||
         username.find(';') != std::string::npos ||
         senha.find(';') != std::string::npos)
@@ -162,8 +165,7 @@ void criarConta(std::vector<std::unique_ptr<Usuario>>& usuarios)
         return;
     }
 
-    std::cout << "Conta criada com sucesso. ID: "
-              << novoUsuario->getIdUsuario() << std::endl;
+    std::cout << "Conta criada com sucesso." << std::endl;
     usuarios.push_back(std::move(novoUsuario));
 }
 
@@ -175,53 +177,122 @@ void modoTerminal()
     while (true)
     {
         int opc = 0;
-        if (usuarioLogado != nullptr && usuarioLogado->isLogado())
+        const bool usuarioEstaLogado = usuarioLogado != nullptr && usuarioLogado->isLogado();
+
+        if (usuarioEstaLogado)
         {
             std::cout << "===== SESSAO INICIADA =====" << std::endl;
             std::cout << "Logado como " << usuarioLogado->getNome()
                       << " (@" << usuarioLogado->getUsername() << ")" << std::endl;
-            std::cout << "1. Deslogar\n0. Voltar" << std::endl;
+
+            if (usuarioLogado->getTipoUsuario() == TipoUsuario::Jogador)
+            {
+                std::cout << "1. Loja\n"
+                             "2. Biblioteca\n"
+                             "3. Jogar\n"
+                             "4. Amigos e emprestimos\n"
+                             "5. Trofeus\n"
+                             "6. Recomendacoes\n"
+                             "7. Saldo e pagamentos\n"
+                             "8. Personalizacao e configuracoes\n"
+                             "9. Sair da conta\n"
+                             "0. Voltar ao menu principal"
+                          << std::endl;
+            }
+            else
+            {
+                std::cout << "1. Cadastrar/publicar jogo\n"
+                             "2. Gerenciar jogos publicados\n"
+                             "3. Avaliacoes dos jogos\n"
+                             "4. Perfil e personalizacao\n"
+                             "5. Sair da conta\n"
+                             "0. Voltar ao menu principal"
+                          << std::endl;
+            }
+
+            if (!(std::cin >> opc))
+            {
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::cerr << "Opcao invalida." << std::endl;
+                continue;
+            }
+
+            if (usuarioLogado->getTipoUsuario() == TipoUsuario::Jogador)
+            {
+                switch (opc)
+                {
+                case 0:
+                    usuarioLogado->logout();
+                    return;
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
+                    std::cout << "Funcionalidade ainda nao implementada." << std::endl;
+                    break;
+                case 9:
+                    usuarioLogado->logout();
+                    usuarioLogado = nullptr;
+                    std::cout << "Logout realizado." << std::endl;
+                    break;
+                default:
+                    std::cerr << "Opcao invalida." << std::endl;
+                }
+            }
+            else
+            {
+                switch (opc)
+                {
+                case 0:
+                    usuarioLogado->logout();
+                    return;
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                    std::cout << "Funcionalidade ainda nao implementada." << std::endl;
+                    break;
+                case 5:
+                    usuarioLogado->logout();
+                    usuarioLogado = nullptr;
+                    std::cout << "Logout realizado." << std::endl;
+                    break;
+                default:
+                    std::cerr << "Opcao invalida." << std::endl;
+                }
+            }
         }
         else
         {
             std::cout << "===== BEM VINDO AO CONSOLE! =====" << std::endl;
             std::cout << "1. Logar\n2. Criar Conta\n0. Voltar" << std::endl;
-        }
 
-        std::cin >> opc;
-
-        if (usuarioLogado != nullptr && usuarioLogado->isLogado())
-        {
-            if (opc == 1)
+            if (!(std::cin >> opc))
             {
-                usuarioLogado->logout();
-                usuarioLogado = nullptr;
-                std::cout << "Logout realizado." << std::endl;
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::cerr << "Opcao invalida." << std::endl;
+                continue;
             }
-            else if (opc == 0)
+
+            switch (opc)
             {
-                usuarioLogado->logout();
+            case 1:
+                realizarLogin(usuarios, usuarioLogado);
+                break;
+            case 2:
+                criarConta(usuarios);
+                break;
+            case 0:
                 return;
-            }
-            else
-            {
+            default:
                 std::cerr << "Opcao invalida." << std::endl;
             }
-            continue;
-        }
-
-        switch (opc)
-        {
-        case 1:
-            realizarLogin(usuarios, usuarioLogado);
-            break;
-        case 2:
-            criarConta(usuarios);
-            break;
-        case 0:
-            return;
-        default:
-            std::cerr << "Opcao invalida." << std::endl;
         }
     }
 }
