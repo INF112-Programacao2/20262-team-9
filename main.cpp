@@ -1,4 +1,7 @@
 // #include <SFML/Graphics.hpp>
+#include <cerrno>
+#include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -17,13 +20,46 @@
 #include <vector>
 
 //carrega os usuarios do arquivo de texto
+// Localiza a pasta "arquivosInformacoes" independente de onde o programa foi executado
+// (raiz do projeto, build/, pasta de uma IDE...). Se nao existir em lugar nenhum, cria na pasta atual.
+const std::string& pastaDados()
+{
+    static const std::string pasta = []()
+    {
+        namespace fs = std::filesystem;
+        const char *candidatas[] = {"arquivosInformacoes", "../arquivosInformacoes",
+                                    "../../arquivosInformacoes", "../../../arquivosInformacoes"};
+        std::error_code ec;
+        // 1a passagem: a pasta que ja tem o usuarios.txt
+        for (const char *c : candidatas)
+        {
+            if (fs::exists(std::string(c) + "/usuarios.txt", ec))
+            {
+                return std::string(c);
+            }
+        }
+        // 2a passagem: qualquer pasta com esse nome
+        for (const char *c : candidatas)
+        {
+            if (fs::is_directory(c, ec))
+            {
+                return std::string(c);
+            }
+        }
+        fs::create_directories("arquivosInformacoes", ec);
+        return std::string("arquivosInformacoes");
+    }();
+    return pasta;
+}
+
 std::vector<std::unique_ptr<Usuario>> carregarUsuarios()
 {
     std::vector<std::unique_ptr<Usuario>> usuarios;
-    std::ifstream fin("arquivosInformacoes/usuarios.txt");
+    const std::string caminho = pastaDados() + "/usuarios.txt";
+    std::ifstream fin(caminho);
     if (!fin.is_open())
     {
-        std::cerr << "Nao foi possivel abrir arquivosInformacoes/usuarios.txt" << std::endl;
+        std::cerr << "Nao foi possivel abrir " << caminho << std::endl;
         return usuarios;
     }
 
@@ -49,7 +85,7 @@ std::vector<std::unique_ptr<Usuario>> carregarUsuarios()
             !std::getline(campos, senha, ';') ||
             id.empty())
         {
-            std::cerr << "Registro invalido em arquivosInformacoes/usuarios.txt." << std::endl;
+            std::cerr << "Registro invalido em " << caminho << "." << std::endl;
             continue;
         }
 
@@ -152,10 +188,13 @@ void criarConta(std::vector<std::unique_ptr<Usuario>>& usuarios)
         novoUsuario = std::make_unique<Desenvolvedor>(nome, username, senha);
     }
 
-    std::ofstream arquivo("arquivosInformacoes/usuarios.txt", std::ios::app);
+    const std::string caminho = pastaDados() + "/usuarios.txt";
+    std::ofstream arquivo(caminho, std::ios::app);
     if (!arquivo.is_open())
     {
-        std::cerr << "Nao foi possivel salvar a conta." << std::endl;
+        // mostra onde tentou gravar e o motivo do sistema (permissao, pasta inexistente...)
+        std::cerr << "Nao foi possivel salvar a conta em '" << caminho << "': "
+                  << std::strerror(errno) << std::endl;
         return;
     }
 
@@ -383,7 +422,7 @@ int main(int argc, char *argv[])
     // Dados compartilhados pelos dois modos de operacao
     std::vector<std::unique_ptr<Usuario>> usuarios = carregarUsuarios();
     Loja loja;
-    Repositorio repositorio;
+    Repositorio repositorio(pastaDados());
 
     try
     {
