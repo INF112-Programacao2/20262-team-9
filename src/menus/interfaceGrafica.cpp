@@ -3,6 +3,9 @@
 #include "../../include/usuario/desenvolvedor.hpp"
 #include "../../include/item/item.hpp"
 #include "../../include/social/avaliacao.hpp"
+#include "../../include/item/jogojogavel.hpp"
+#include <fstream>
+#include <set>
 
 #include <SFML/Graphics.hpp>
 #include <algorithm>
@@ -126,19 +129,17 @@ void modoGrafico(ContextoMenus& ctx) {
     int notaAvaliacao = 5;
     std::string comentarioAvaliacao;
 
+    std::size_t pagina = 0;
+    Tela telaAnterior = tela;
+
     while (janela.isOpen()) {
         bool clicado = false;
-        sf::Vector2f mouse = sf::Vector2f(sf::Mouse::getPosition(janela));
+        sf::Vector2f mouse = janela.mapPixelToCoords(sf::Mouse::getPosition(janela));
 
         while (const std::optional evento = janela.pollEvent()) {
             if (evento->is<sf::Event::Closed>()) janela.close();
             if (const auto* tecla = evento->getIf<sf::Event::KeyPressed>()) {
                 if (modoAvaliacao) {
-                    if (tecla->code == sf::Keyboard::Key::Num1) notaAvaliacao = 1;
-                    if (tecla->code == sf::Keyboard::Key::Num2) notaAvaliacao = 2;
-                    if (tecla->code == sf::Keyboard::Key::Num3) notaAvaliacao = 3;
-                    if (tecla->code == sf::Keyboard::Key::Num4) notaAvaliacao = 4;
-                    if (tecla->code == sf::Keyboard::Key::Num5) notaAvaliacao = 5;
                     if (tecla->code == sf::Keyboard::Key::Backspace && !comentarioAvaliacao.empty()) comentarioAvaliacao.pop_back();
                     if (tecla->code == sf::Keyboard::Key::Escape) modoAvaliacao = false;
                 }
@@ -182,11 +183,11 @@ void modoGrafico(ContextoMenus& ctx) {
             if (const auto* clique = evento->getIf<sf::Event::MouseButtonPressed>()) {
                 clicado = true;
                 if (tela == Tela::Loja) {
-                    sf::Vector2f pos(static_cast<float>(clique->position.x), static_cast<float>(clique->position.y));
+                    const sf::Vector2f pos = janela.mapPixelToCoords(clique->position);
                     campoBuscaAtivo = dentro({{790.f, 96.f}, {400.f, 42.f}}, pos);
                 }
                 if (tela == Tela::Login) {
-                    const sf::Vector2f posicao(static_cast<float>(clique->position.x), static_cast<float>(clique->position.y));
+                    const sf::Vector2f posicao = janela.mapPixelToCoords(clique->position);
                     if (modoCadastro) {
                         if (dentro({{90.f, 374.f}, {390.f, 48.f}}, posicao)) campoCadastro = 0;
                         if (dentro({{90.f, 464.f}, {390.f, 48.f}}, posicao)) campoCadastro = 1;
@@ -199,8 +200,12 @@ void modoGrafico(ContextoMenus& ctx) {
             }
         }
 
-        mouse = sf::Vector2f(sf::Mouse::getPosition(janela));
+        mouse = janela.mapPixelToCoords(sf::Mouse::getPosition(janela));
         janela.clear(FUNDO);
+        // Com a janela de detalhes aberta, o clique vale so para ela
+        const bool cliqueModal = mostrarDetalhe && clicado;
+        if (mostrarDetalhe) clicado = false;
+        if (tela != telaAnterior) { pagina = 0; telaAnterior = tela; }
         sf::RectangleShape faixaSuperior({1280.f, 4.f});
         faixaSuperior.setFillColor(AZUL);
         janela.draw(faixaSuperior);
@@ -227,6 +232,9 @@ void modoGrafico(ContextoMenus& ctx) {
                 if (botao(janela, fonte, "CADASTRAR", {{290.f, 625.f}, {190.f, 48.f}}, mouse, clicado, true)) {
                     if (nomeCadastro.empty() || username.empty() || senha.empty()) {
                         aviso = "Preencha todos os campos.";
+                    } else if (nomeCadastro.find(';') != std::string::npos ||
+                               (username + senha).find_first_of("; ") != std::string::npos) {
+                        aviso = "Nao use ; nos campos nem espaco em usuario e senha.";
                     } else {
                         bool existe = false;
                         for (const auto& conta : ctx.usuarios)
@@ -240,6 +248,9 @@ void modoGrafico(ContextoMenus& ctx) {
                             usuarioLogado = ctx.usuarios.back().get();
                             jogador = dynamic_cast<Jogador*>(usuarioLogado);
                             usuarioLogado->login(senha);
+                            std::ofstream contas("arquivosInformacoes/usuarios.txt", std::ios::app);
+                            contas << '\n' << usuarioLogado->getIdUsuario() << ';' << (jogador ? "Jogador" : "Desenvolvedor")
+                                   << ';' << nomeCadastro << ';' << username << ';' << senha << '\n';
                             ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
                             tela = Tela::Inicio;
                             aviso = "Conta criada com sucesso.";
@@ -326,6 +337,10 @@ void modoGrafico(ContextoMenus& ctx) {
                 usuarioLogado = nullptr;
                 jogador = nullptr;
                 username.clear(); senha.clear(); tela = Tela::Login;
+                jogoSelecionado = nullptr; mostrarDetalhe = false; modoAvaliacao = false;
+                busca.clear(); aviso.clear(); clicado = false;
+                janela.display();
+                continue;
             }
 
             desenharTexto(janela, fonte,
@@ -383,7 +398,11 @@ void modoGrafico(ContextoMenus& ctx) {
                 }
                 const float largura = 218.f;
                 const float altura = 245.f;
-                for (std::size_t i = 0; i < jogos.size() && i < 8; ++i) {
+                if (pagina * 8 >= jogos.size()) pagina = 0;
+                if (pagina > 0 && botao(janela, fonte, "Anterior", {{930.f, 725.f}, {120.f, 34.f}}, mouse, clicado)) --pagina;
+                if ((pagina + 1) * 8 < jogos.size() && botao(janela, fonte, "Proxima", {{1060.f, 725.f}, {120.f, 34.f}}, mouse, clicado)) ++pagina;
+                for (std::size_t i = 0; i < 8 && pagina * 8 + i < jogos.size(); ++i) {
+                    Item* item = jogos[pagina * 8 + i];
                     const float x = 282.f + static_cast<float>(i % 4) * 235.f;
                     const float yy = (tela == Tela::Loja ? 175.f : 145.f) + static_cast<float>(i / 4) * 280.f;
                     sf::RectangleShape cartao({largura, altura});
@@ -400,22 +419,24 @@ void modoGrafico(ContextoMenus& ctx) {
                     faixa.setPosition({x + 1.f, yy + 132.f});
                     faixa.setFillColor(i % 2 == 0 ? AZUL : sf::Color(73, 190, 181));
                     janela.draw(faixa);
-                    desenharTexto(janela, fonte, jogos[i]->getNome(), 16, x + 13.f, yy + 150.f);
-                    desenharTexto(janela, fonte, jogos[i]->getGenero(), 12, x + 13.f, yy + 178.f, SECUNDARIO);
-                    desenharTexto(janela, fonte, "R$ " + formatarDinheiro(jogos[i]->getPreco()), 13, x + 13.f, yy + 210.f, AZUL);
+                    desenharTexto(janela, fonte, item->getNome(), 16, x + 13.f, yy + 150.f);
+                    desenharTexto(janela, fonte, item->getGenero(), 12, x + 13.f, yy + 178.f, SECUNDARIO);
+                    desenharTexto(janela, fonte, "R$ " + formatarDinheiro(item->getPreco()), 13, x + 13.f, yy + 210.f, AZUL);
                     if (tela == Tela::Biblioteca && jogador) {
                         const auto& instalados = jogador->getBiblioteca().getJogosInstalados();
-                        const bool instalado = std::find(instalados.begin(), instalados.end(), jogos[i]) != instalados.end();
+                        const bool instalado = std::find(instalados.begin(), instalados.end(), item) != instalados.end();
                         if (botao(janela, fonte, instalado ? "Remover" : "Instalar",
                                   {{x + 8.f, yy + 202.f}, {96.f, 30.f}}, mouse, clicado)) {
-                            bool ok = instalado ? jogador->getBiblioteca().desinstalar(jogos[i])
-                                                : jogador->getBiblioteca().instalar(jogos[i]);
-                            aviso = ok ? (instalado ? "Jogo desinstalado." : "Jogo instalado.")
-                                       : jogador->getBiblioteca().getUltimoErro();
+                            try {
+                                bool ok = instalado ? jogador->getBiblioteca().desinstalar(item)
+                                                    : jogador->getBiblioteca().instalar(item);
+                                aviso = ok ? (instalado ? "Jogo desinstalado." : "Jogo instalado.")
+                                           : jogador->getBiblioteca().getUltimoErro();
+                            } catch (const std::exception& e) { aviso = e.what(); }
                         }
                     }
                     if (botao(janela, fonte, "Detalhes", {{x + 112.f, yy + 202.f}, {98.f, 30.f}}, mouse, clicado)) {
-                        jogoSelecionado = jogos[i];
+                        jogoSelecionado = item;
                         mostrarDetalhe = true;
                     }
                 }
@@ -445,7 +466,9 @@ void modoGrafico(ContextoMenus& ctx) {
                     linha.setFillColor(PAINEL); janela.draw(linha);
                     desenharTexto(janela, fonte, outro->getNome() + "  @" + outro->getUsername(), 14, 302, yAmigo + 14.f);
                     if (!jaAmigo && !pedidoPendente && botao(janela, fonte, "Adicionar", {{790.f, yAmigo + 8.f}, {125.f, 34.f}}, mouse, clicado, true)) {
-                        jogador->solicitarAmizade(outro); aviso = "Pedido de amizade enviado.";
+                        jogador->solicitarAmizade(outro);
+                        outro->receberNotif(Notificacao("Pedido de amizade de " + jogador->getNome()));
+                        aviso = "Pedido de amizade enviado.";
                     } else if (jaAmigo) desenharTexto(janela, fonte, "Amigos", 13, 820, yAmigo + 16.f, AZUL);
                     else if (pedidoPendente) desenharTexto(janela, fonte, "Enviado", 13, 820, yAmigo + 16.f, SECUNDARIO);
                     yAmigo += 57.f;
@@ -542,7 +565,7 @@ void modoGrafico(ContextoMenus& ctx) {
                         linha.setPosition({285.f, y}); linha.setFillColor(PAINEL); linha.setOutlineThickness(1.f); linha.setOutlineColor(sf::Color(51,58,82)); janela.draw(linha);
                         desenharTexto(janela, fonte, item->getNome(), 17, 305, y + 12.f);
                         desenharTexto(janela, fonte, "R$ " + formatarDinheiro(item->getPreco()), 13, 305, y + 48.f, AZUL);
-                        desenharTexto(janela, fonte, std::to_string(item->getArmazenamento()) + " GB", 13, 445, y + 48.f, SECUNDARIO);
+                        desenharTexto(janela, fonte, formatarDinheiro(item->getArmazenamento()) + " GB", 13, 445, y + 48.f, SECUNDARIO);
                         if (botao(janela, fonte, "- R$ 5", {{650.f,y+30.f},{90.f,36.f}}, mouse, clicado)) {
                             try { dev->alterarPreco(item, std::max(0.0, item->getPreco()-5.0)); aviso = "Preco atualizado."; } catch (const std::exception& e) { aviso = e.what(); }
                         }
@@ -585,8 +608,24 @@ void modoGrafico(ContextoMenus& ctx) {
                         desenharTexto(janela, fonte, dados[i].first, 10, x + 12.f, 425.f, SECUNDARIO);
                         desenharTexto(janela, fonte, dados[i].second, 25, x + 12.f, 450.f, AZUL);
                     }
-                    desenharTexto(janela, fonte, "Armazenamento: " + std::to_string(usados).substr(0, 4) + " GB usados  |  " +
-                        std::to_string(livres).substr(0, 4) + " GB livres de 500 GB", 13, 285, 525, SECUNDARIO);
+                    desenharTexto(janela, fonte, "Armazenamento: " + formatarDinheiro(usados) + " GB usados  |  " +
+                        formatarDinheiro(livres) + " GB livres de 500 GB", 13, 285, 525, SECUNDARIO);
+                    desenharTexto(janela, fonte, "ADICIONAR GENERO FAVORITO (clique)", 13, 285, 565, SECUNDARIO);
+                    std::set<std::string> generos;
+                    for (const Item* i : ctx.loja.getCatalogo()) generos.insert(i->getGenero());
+                    const auto& favoritos = jogador->getGenFav();
+                    int posicaoGenero = 0;
+                    for (const auto& genero : generos) {
+                        const bool favorito = std::find(favoritos.begin(), favoritos.end(), genero) != favoritos.end();
+                        const float gx = 285.f + static_cast<float>(posicaoGenero % 5) * 175.f;
+                        const float gy = 590.f + static_cast<float>(posicaoGenero / 5) * 45.f;
+                        ++posicaoGenero;
+                        if (botao(janela, fonte, genero, {{gx, gy}, {165.f, 36.f}}, mouse, clicado, favorito) && !favorito) {
+                            jogador->addGeneroFav(genero);
+                            ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                            aviso = "Genero favorito adicionado.";
+                        }
+                    }
                 } else if (auto* dev = dynamic_cast<Desenvolvedor*>(usuarioLogado)) {
                     desenharTexto(janela, fonte, "Jogos publicados: " + std::to_string(dev->getJogosPublicados().size()), 17, 320, 315, AZUL);
                 }
@@ -599,6 +638,7 @@ void modoGrafico(ContextoMenus& ctx) {
             if (!aviso.empty()) desenharTexto(janela, fonte, aviso, 11, 285, 773, SECUNDARIO);
 
             if (mostrarDetalhe && jogoSelecionado) {
+                clicado = cliqueModal && !modoAvaliacao;
                 sf::RectangleShape fundoModal({760.f, 500.f});
                 fundoModal.setPosition({360.f, 150.f});
                 fundoModal.setFillColor(sf::Color(29, 34, 53));
@@ -608,7 +648,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 desenharTexto(janela, fonte, jogoSelecionado->getNome(), 28, 405, 195);
                 desenharTexto(janela, fonte, jogoSelecionado->getDescricao().empty() ? "Descricao nao cadastrada." : jogoSelecionado->getDescricao(), 15, 405, 250, SECUNDARIO);
                 desenharTexto(janela, fonte, "Genero: " + jogoSelecionado->getGenero(), 15, 405, 315);
-                desenharTexto(janela, fonte, "Tamanho: " + std::to_string(jogoSelecionado->getArmazenamento()) + " GB", 15, 405, 345);
+                desenharTexto(janela, fonte, "Tamanho: " + formatarDinheiro(jogoSelecionado->getArmazenamento()) + " GB", 15, 405, 345);
                 desenharTexto(janela, fonte, "Preco: R$ " + formatarDinheiro(jogoSelecionado->getPreco()), 17, 405, 390, AZUL);
                 desenharTexto(janela, fonte, "Avaliacoes: " + std::to_string(jogoSelecionado->getAvaliacoes().size()) +
                     "  |  Media: " + formatarDinheiro(jogoSelecionado->calcularMedia()), 13, 405, 425, SECUNDARIO);
@@ -624,13 +664,29 @@ void modoGrafico(ContextoMenus& ctx) {
                     const auto& instalados = jogador->getBiblioteca().getJogosInstalados();
                     const bool instalado = std::find(instalados.begin(), instalados.end(), jogoSelecionado) != instalados.end();
                     if (botao(janela, fonte, instalado ? "Desinstalar" : "Instalar", {{590.f, 475.f}, {150.f, 48.f}}, mouse, clicado)) {
-                        bool ok = instalado ? jogador->getBiblioteca().desinstalar(jogoSelecionado)
-                                            : jogador->getBiblioteca().instalar(jogoSelecionado);
-                        aviso = ok ? (instalado ? "Jogo desinstalado." : "Jogo instalado.")
-                                   : jogador->getBiblioteca().getUltimoErro();
+                        try {
+                            bool ok = instalado ? jogador->getBiblioteca().desinstalar(jogoSelecionado)
+                                                : jogador->getBiblioteca().instalar(jogoSelecionado);
+                            aviso = ok ? (instalado ? "Jogo desinstalado." : "Jogo instalado.")
+                                       : jogador->getBiblioteca().getUltimoErro();
+                        } catch (const std::exception& e) { aviso = e.what(); }
                     }
                     if (instalado && botao(janela, fonte, "Jogar", {{755.f, 475.f}, {110.f, 48.f}}, mouse, clicado, true)) {
-                        if (!jogoSelecionado->executar()) aviso = "Nao foi possivel iniciar o jogo.";
+                        // Na janela a partida e simulada: ler do terminal travaria a interface
+                        JogoJogavel::setModoAutomatico(true);
+                        const bool venceu = jogoSelecionado->executar();
+                        JogoJogavel::setModoAutomatico(false);
+                        aviso = venceu ? "Partida concluida." : "A partida nao foi vencida.";
+                        const auto& ganhos = jogador->getTrofeus();
+                        for (const auto& trofeu : jogoSelecionado->getListaTrofeus()) {
+                            if (!venceu) break;
+                            if (std::any_of(ganhos.begin(), ganhos.end(), [&](const auto& t) { return t.getNome() == trofeu.getNome(); })) continue;
+                            jogador->conqTrofeu(trofeu);
+                            jogador->receberNotif(Notificacao("Trofeu conquistado: " + trofeu.getNome()));
+                            aviso = "Trofeu conquistado: " + trofeu.getNome();
+                            ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                            break;
+                        }
                     }
                 }
                 if (jogador && jogador->getBiblioteca().possui(jogoSelecionado)) {
@@ -659,6 +715,7 @@ void modoGrafico(ContextoMenus& ctx) {
                     modoAvaliacao = false;
                 }
                 if (modoAvaliacao) {
+                    clicado = clicado || cliqueModal;
                     sf::RectangleShape painelAvaliacao({690.f, 230.f});
                     painelAvaliacao.setPosition({395.f, 340.f});
                     painelAvaliacao.setFillColor(sf::Color(22, 27, 43));
@@ -666,7 +723,7 @@ void modoGrafico(ContextoMenus& ctx) {
                     painelAvaliacao.setOutlineColor(AZUL);
                     janela.draw(painelAvaliacao);
                     desenharTexto(janela, fonte, "AVALIE SUA EXPERIENCIA", 17, 420, 360, TEXTO);
-                    desenharTexto(janela, fonte, "Escolha sua nota clicando ou usando as teclas de 1 a 5", 12, 420, 393, SECUNDARIO);
+                    desenharTexto(janela, fonte, "Escolha sua nota clicando em um dos botoes", 12, 420, 393, SECUNDARIO);
                     for (int n = 1; n <= 5; ++n) {
                         const float xNota = 420.f + static_cast<float>(n - 1) * 58.f;
                         if (botao(janela, fonte, std::to_string(n), {{xNota, 410.f}, {48.f, 38.f}}, mouse, clicado, notaAvaliacao == n))
