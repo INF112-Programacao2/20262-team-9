@@ -1043,11 +1043,6 @@ void menuCadastrarJogo(Desenvolvedor& dev, ContextoMenus& ctx) {
     if (!lerLinha("Nome do jogo (0 para cancelar): ", nome) || nome == "0") {
         return;
     }
-    int tipo = lerOpcao("Tipo (1 = jogavel, 2 = midia, nao jogavel): ");
-    if (tipo != 1 && tipo != 2) {
-        std::cerr << "Erro: tipo invalido." << std::endl;
-        return;
-    }
     if (!lerNumero("Tamanho em GB: ", tamanho) || !lerLinha("Genero: ", genero) ||
         !lerNumero("Preco em R$: ", preco)) {
         std::cerr << "Erro: dado invalido." << std::endl;
@@ -1062,7 +1057,7 @@ void menuCadastrarJogo(Desenvolvedor& dev, ContextoMenus& ctx) {
         return;
     }
     try {
-        Item* jogo = ctx.repositorio.cadastrarJogo(ctx.loja, &dev, tipo == 1, nome, tamanho, genero, preco, faixa,
+        Item* jogo = ctx.repositorio.cadastrarJogo(ctx.loja, &dev, false, nome, tamanho, genero, preco, faixa,
                                                    descricao == "-" ? "" : descricao, imagem == "-" ? "" : imagem);
         std::cout << "Jogo cadastrado: [" << jogo->getIdItem() << "] " << jogo->getNome() << std::endl;
     } catch (const std::exception& e) {

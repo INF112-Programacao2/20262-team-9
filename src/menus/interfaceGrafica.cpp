@@ -133,6 +133,9 @@ void modoGrafico(ContextoMenus& ctx) {
     std::string comentarioAvaliacao;
 
     std::size_t pagina = 0;
+    bool formulario = false; // cadastro de jogo pelo desenvolvedor
+    std::string dados[6];
+    int ativo = 0;
     int extra = 0; // 0 nada, 1 emprestar, 2 comentarios
     Item* partida = nullptr; // minigame aberto na janela
     std::string relato;
@@ -177,6 +180,12 @@ void modoGrafico(ContextoMenus& ctx) {
                 else if (tecla->code == sf::Keyboard::Key::Escape && tela == Tela::Loja) { busca.clear(); campoBuscaAtivo = false; }
             }
             if (const auto* texto = evento->getIf<sf::Event::TextEntered>()) {
+                if (formulario) {
+                    if (texto->unicode == 8 && !dados[ativo].empty()) dados[ativo].pop_back();
+                    else if (texto->unicode == 9) ativo = (ativo + 1) % 6;
+                    else if (texto->unicode >= 32 && texto->unicode < 127 && texto->unicode != ';' && dados[ativo].size() < 50)
+                        dados[ativo] += static_cast<char>(texto->unicode);
+                }
                 if (modoAvaliacao && texto->unicode >= 32 && texto->unicode < 127 && comentarioAvaliacao.size() < 120)
                     comentarioAvaliacao += static_cast<char>(texto->unicode);
                 if (tela == Tela::Loja && campoBuscaAtivo && texto->unicode >= 32 && texto->unicode < 127 && busca.size() < 35) busca += static_cast<char>(texto->unicode);
@@ -214,7 +223,7 @@ void modoGrafico(ContextoMenus& ctx) {
         if (mostrarDetalhe) clicado = false;
         const bool cliquePartida = partida && (clicado || cliqueModal);
         if (partida) clicado = false;
-        if (tela != telaAnterior) { pagina = 0; telaAnterior = tela; }
+        if (tela != telaAnterior) { pagina = 0; formulario = false; telaAnterior = tela; }
         sf::RectangleShape faixaSuperior({1280.f, 4.f});
         faixaSuperior.setFillColor(AZUL);
         janela.draw(faixaSuperior);
@@ -347,7 +356,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 jogador = nullptr;
                 username.clear(); senha.clear(); tela = Tela::Login;
                 jogoSelecionado = nullptr; mostrarDetalhe = false; modoAvaliacao = false;
-                busca.clear(); aviso.clear(); clicado = false;
+                busca.clear(); aviso.clear(); clicado = false; formulario = false;
                 janela.display();
                 continue;
             }
@@ -576,7 +585,18 @@ void modoGrafico(ContextoMenus& ctx) {
                     const auto& publicados = dev->getJogosPublicados();
                     desenharTexto(janela, fonte, "GERENCIE PRECO E ARMAZENAMENTO DOS SEUS JOGOS", 12, 285, 110, SECUNDARIO);
                     float y = 145.f;
-                    for (Item* item : publicados) {
+                    if (!formulario && botao(janela, fonte, "+ Novo jogo", {{1010.f, 100.f}, {175.f, 36.f}}, mouse, clicado, true)) {
+                        formulario = true;
+                        for (auto& d : dados) d.clear();
+                        ativo = 0;
+                        aviso.clear();
+                        clicado = false;
+                    }
+                    if (pagina * 5 >= publicados.size()) pagina = 0;
+                    if (!formulario && pagina > 0 && botao(janela, fonte, "Anterior", {{930.f, 725.f}, {120.f, 34.f}}, mouse, clicado)) --pagina;
+                    if (!formulario && (pagina + 1) * 5 < publicados.size() && botao(janela, fonte, "Proxima", {{1060.f, 725.f}, {120.f, 34.f}}, mouse, clicado)) ++pagina;
+                    for (std::size_t k = pagina * 5; !formulario && k < publicados.size() && k < pagina * 5 + 5; ++k) {
+                        Item* item = publicados[k];
                         if (!item) continue;
                         sf::RectangleShape linha({900.f, 100.f});
                         linha.setPosition({285.f, y}); linha.setFillColor(PAINEL); linha.setOutlineThickness(1.f); linha.setOutlineColor(sf::Color(51,58,82)); janela.draw(linha);
@@ -597,7 +617,35 @@ void modoGrafico(ContextoMenus& ctx) {
                         }
                         y += 115.f;
                     }
-                    if (publicados.empty()) desenharTexto(janela, fonte, "Voce ainda nao publicou jogos.", 16, 285, 155, SECUNDARIO);
+                    if (!formulario && publicados.empty()) desenharTexto(janela, fonte, "Voce ainda nao publicou jogos.", 16, 285, 155, SECUNDARIO);
+                    if (formulario) {
+                        const char* rotulos[6] = {"Nome", "Genero", "Tamanho (GB)", "Preco (R$)", "Faixa etaria (0 = livre)", "Descricao (opcional)"};
+                        for (int i = 0; i < 6; ++i) {
+                            const float fy = 120.f + static_cast<float>(i) * 85.f;
+                            campo(janela, fonte, rotulos[i], dados[i], 285.f, fy, ativo == i);
+                            if (clicado && dentro({{285.f, fy + 24.f}, {390.f, 48.f}}, mouse)) ativo = i;
+                        }
+                        if (botao(janela, fonte, "Publicar", {{285.f, 660.f}, {190.f, 48.f}}, mouse, clicado, true)) {
+                            try {
+                                // Aceita virgula ou ponto e recusa sobras como "10abc"
+                                auto numero = [](std::string t) {
+                                    std::replace(t.begin(), t.end(), ',', '.');
+                                    std::istringstream entrada(t);
+                                    double v = 0;
+                                    if (!(entrada >> v) || !(entrada >> std::ws).eof() || v < 0 || v > 1e6)
+                                        throw std::invalid_argument("Tamanho, preco ou faixa invalidos.");
+                                    return v;
+                                };
+                                if (dados[0].empty() || dados[1].empty()) throw std::invalid_argument("Preencha nome e genero.");
+                                // Jogos publicados pelo desenvolvedor sao sempre nao jogaveis (midia)
+                                ctx.repositorio.cadastrarJogo(ctx.loja, dev, false, dados[0], numero(dados[2]), dados[1],
+                                    numero(dados[3]), static_cast<int>(numero(dados[4])), dados[5], "");
+                                aviso = ctx.repositorio.salvar(ctx.usuarios, ctx.loja) ? "Jogo publicado!" : "Falha ao salvar o jogo.";
+                                formulario = false;
+                            } catch (const std::exception& e) { aviso = e.what(); }
+                        }
+                        if (botao(janela, fonte, "Cancelar", {{485.f, 660.f}, {190.f, 48.f}}, mouse, clicado)) formulario = false;
+                    }
                 }
             } else if (tela == Tela::Perfil) {
                 sf::RectangleShape perfil({650.f, 250.f});
