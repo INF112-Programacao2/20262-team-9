@@ -31,6 +31,7 @@ Veja um exemplo de Launcher semelhante(Imagem é meramente ilustrativa).
 # Simulador de Console de Videogame (INF 112)
 Compilar: `make` — Executar: `make run` — Modo em lote: `make headless` — Limpar: `make clean`
 
-O Makefile compila o projeto com `g++`. Se a SFML 3.1.0 nao estiver em `libs/SFML`,
-ele baixa a versao fixada e usa o CMake upstream somente para compilar essa dependencia.
+O Makefile compila o projeto com `g++`. Se a SFML 3.1.0 nao estiver na pasta local
+da plataforma (`libs/SFML` no Windows ou `libs/SFML-linux` no Linux/WSL), ele baixa
+a versao fixada e usa o CMake upstream somente para compilar essa dependencia.
 

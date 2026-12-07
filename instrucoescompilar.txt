@@ -13,7 +13,7 @@ sudo apt install -y build-essential cmake git ninja-build \
     libharfbuzz-dev
 
 # Compilar, executar e limpar usando o Makefile
-make
+make -j4
 make run
 make headless
 make clean
@@ -21,3 +21,7 @@ make clean
 O CMakeLists.txt do repositorio nao e usado por esses comandos. O Makefile chama
 o CMake apenas dentro do codigo-fonte upstream da SFML, pois essa dependencia
 fornece seu proprio sistema de compilacao baseado em CMake.
+
+As instalacoes locais da SFML sao separadas por plataforma: `libs/SFML` no
+Windows e `libs/SFML-linux` no Linux/WSL. Os arquivos de compilacao tambem ficam
+separados em `build/windows` e `build/linux`.
