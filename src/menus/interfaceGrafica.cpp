@@ -638,7 +638,7 @@ void modoGrafico(ContextoMenus& ctx) {
                                 };
                                 if (dados[0].empty() || dados[1].empty()) throw std::invalid_argument("Preencha nome e genero.");
                                 // Jogos publicados pelo desenvolvedor sao sempre nao jogaveis (midia)
-                                ctx.repositorio.cadastrarJogo(ctx.loja, dev, false, dados[0], numero(dados[2]), dados[1],
+                                ctx.repositorio.cadastrarJogo(ctx.loja, dev, dados[0], numero(dados[2]), dados[1],
                                     numero(dados[3]), static_cast<int>(numero(dados[4])), dados[5], "");
                                 aviso = ctx.repositorio.salvar(ctx.usuarios, ctx.loja) ? "Jogo publicado!" : "Falha ao salvar o jogo.";
                                 formulario = false;
