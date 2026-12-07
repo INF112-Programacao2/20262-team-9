@@ -49,6 +49,9 @@ public:
     // Registra gêneros de preferência para motor de recomendação
     void addGeneroFav(const std::string& genero);
 
+    // Libera os trofeus cumpridos na ultima partida e devolve os nomes dos novos
+    std::vector<std::string> premiar(const Item& jogo);
+
     //  *** REUTILIZAVEL ***
     // Escreve uma avaliação para um jogo que possui
     Avaliacao avaliarJogo(int nota, const std::string& comentario);

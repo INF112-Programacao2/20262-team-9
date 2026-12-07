@@ -2,13 +2,25 @@
 #define CLIQUEBOBO_HPP
 
 #include "jogojogavel.hpp"
+#include <chrono>
 
-// Jogo "Clique Bobo": o jogador precisa dar 10 cliques para vencer.
-// Herda de JogoJogavel e sobrescreve executar()
+// Jogo "Clique Bobo": dar 10 cliques. As regras servem ao terminal e a janela.
 class CliqueBobo : public JogoJogavel {
 public:
-    using JogoJogavel::JogoJogavel;  // reaproveita o construtor da classe base
+    static const int META = 10;
+    using JogoJogavel::JogoJogavel;
     bool executar() override;
+    bool cumpriu(const std::string& objetivo) const override;
+    void iniciar();
+    void clicar();
+    void errar() { ++_erros; }
+    int getCliques() const { return _cliques; }
+
+private:
+    int _cliques = 0;
+    int _erros = 0;
+    double _segundos = 0;
+    std::chrono::steady_clock::time_point _inicio;
 };
 
 #endif

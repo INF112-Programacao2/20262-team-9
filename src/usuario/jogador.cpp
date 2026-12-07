@@ -1,3 +1,4 @@
+#include "../../include/item/jogojogavel.hpp"
 #include <iostream>
 #include <string>
 #include <stdexcept>
@@ -35,6 +36,21 @@ void Jogador::removerCartao(const std::string& numero) {
 // Incrementa a carteira digital com créditos em R$
 void Jogador::addSaldo(double valor) {
     _saldo += valor;
+}
+
+std::vector<std::string> Jogador::premiar(const Item& jogo) {
+    std::vector<std::string> novos;
+    const auto* jogavel = dynamic_cast<const JogoJogavel*>(&jogo);
+    if (!jogavel) return novos;
+    for (const Trofeu& trofeu : jogo.getListaTrofeus()) {
+        bool tem = false;
+        for (const Trofeu& t : _trofeusConc) tem = tem || t.getNome() == trofeu.getNome();
+        if (tem || !jogavel->cumpriu(trofeu.getObjetivo())) continue;
+        conqTrofeu(trofeu);
+        receberNotif(Notificacao("Trofeu conquistado: " + trofeu.getNome()));
+        novos.push_back(trofeu.getNome());
+    }
+    return novos;
 }
 
 // Registra gêneros de preferência para motor de recomendação

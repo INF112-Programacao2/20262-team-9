@@ -2,36 +2,49 @@
 #include <iostream>
 #include <string>
 
-// Meta de cliques para vencer
-static const int META_CLIQUES = 10;
+void CliqueBobo::iniciar() {
+    _venceu = false;
+    _cliques = _erros = 0;
+    _segundos = 0;
+}
+
+void CliqueBobo::clicar() {
+    if (_venceu) return;
+    // O cronometro comeca no primeiro clique
+    if (_cliques == 0) _inicio = std::chrono::steady_clock::now();
+    if (++_cliques >= META) {
+        _segundos = std::chrono::duration<double>(std::chrono::steady_clock::now() - _inicio).count();
+        _venceu = true;
+    }
+}
+
+bool CliqueBobo::cumpriu(const std::string& objetivo) const {
+    if (!_venceu) return false;
+    if (objetivo == "rapido") return _segundos <= 5.0;
+    if (objetivo == "sem_erro") return _erros == 0;
+    return JogoJogavel::cumpriu(objetivo);
+}
 
 bool CliqueBobo::executar() {
-    _venceu = false;
-    int cliques = 0;
-    std::cout << "== Clique Bobo ==\nMeta: " << META_CLIQUES
+    iniciar();
+    std::cout << "== Clique Bobo ==\nMeta: " << META
               << " cliques. Digite 'c' para clicar ou 's' para sair." << std::endl;
-
     if (isAutomatico()) {
-        // Headless: nao le o teclado; simula os cliques necessarios
-        cliques = META_CLIQUES;
-        std::cout << "(simulacao) " << cliques << " cliques dados." << std::endl;
+        while (!_venceu) clicar();
+        std::cout << "(simulacao) " << _cliques << " cliques dados." << std::endl;
     } else {
         std::string acao;
-        while (cliques < META_CLIQUES) {
-            std::cout << "Cliques: " << cliques << "/" << META_CLIQUES << " > " << std::flush;
-            // Entrada encerrada ou 's': o jogador desistiu
-            if (!(std::cin >> acao) || acao == "s" || acao == "S") {
-                break;
-            }
+        while (!_venceu) {
+            std::cout << "Cliques: " << _cliques << "/" << META << " > " << std::flush;
+            if (!(std::cin >> acao) || acao == "s" || acao == "S") break;
             if (acao == "c" || acao == "C") {
-                cliques++;
+                clicar();
             } else {
+                errar();
                 std::cout << "Use 'c' para clicar ou 's' para sair." << std::endl;
             }
         }
     }
-
-    _venceu = (cliques >= META_CLIQUES);
     std::cout << (_venceu ? "Voce venceu o Clique Bobo!" : "Partida encerrada sem vencer.") << std::endl;
-    return true;  // a sessao rodou (vitoria ou nao)
+    return true;
 }

@@ -209,20 +209,6 @@ bool temTrofeu(const Jogador& jogador, const Trofeu& trofeu) {
     return false;
 }
 
-// Cada partida libera o proximo trofeu do jogo que ainda nao foi conquistado
-void liberarTrofeu(Jogador& jogador, const Item& jogo) {
-    for (const Trofeu& trofeu : jogo.getListaTrofeus()) {
-        if (!temTrofeu(jogador, trofeu)) {
-            jogador.conqTrofeu(trofeu);
-            jogador.receberNotif(Notificacao("Trofeu conquistado: " + trofeu.getNome()));
-            std::cout << "** Trofeu conquistado: " << trofeu.getNome() << " - "
-                      << trofeu.getDescricao() << " **" << std::endl;
-            return;
-        }
-    }
-    std::cout << "Voce ja conquistou todos os trofeus deste jogo." << std::endl;
-}
-
 Jogador* acharJogador(ContextoMenus& ctx, const std::string& username) {
     for (const auto& u : ctx.usuarios) {
         if (u->getUsername() == username) {
@@ -872,7 +858,9 @@ void menuJogar(Jogador& jogador, ContextoMenus&) {
             return;
         }
         if (jogo != nullptr && jogo->executar()) {
-            liberarTrofeu(jogador, *jogo);
+            for (const std::string& nome : jogador.premiar(*jogo)) {
+                std::cout << "** Trofeu conquistado: " << nome << " **" << std::endl;
+            }
         }
     }
 }

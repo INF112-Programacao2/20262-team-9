@@ -79,5 +79,9 @@ double Item::calcularMedia() const {
 }
 
 void Item::adicionarTrofeu(const Trofeu& trofeu) {
+    // Ignora repetidos: o mesmo trofeu pode vir da fabrica e do jogos.txt
+    for (const Trofeu& t : listaTrofeus) {
+        if (t.getNome() == trofeu.getNome()) return;
+    }
     listaTrofeus.push_back(trofeu);
 }
