@@ -2,6 +2,7 @@
 #include "../../include/usuario/jogador.hpp"
 #include "../../include/usuario/desenvolvedor.hpp"
 #include "../../include/item/item.hpp"
+#include "../../include/social/avaliacao.hpp"
 
 #include <SFML/Graphics.hpp>
 #include <algorithm>
@@ -26,7 +27,9 @@ const sf::Color SECUNDARIO(153, 160, 183);
 std::string formatarDinheiro(double valor) {
     std::ostringstream saida;
     saida << std::fixed << std::setprecision(2) << valor;
-    return saida.str();
+    std::string texto = saida.str();
+    std::replace(texto.begin(), texto.end(), '.', ',');
+    return texto;
 }
 
 bool carregarFonte(sf::Font& fonte) {
@@ -119,6 +122,9 @@ void modoGrafico(ContextoMenus& ctx) {
     bool mostrarDetalhe = false;
     std::string busca;
     bool campoBuscaAtivo = false;
+    bool modoAvaliacao = false;
+    int notaAvaliacao = 5;
+    std::string comentarioAvaliacao;
 
     while (janela.isOpen()) {
         bool clicado = false;
@@ -127,6 +133,15 @@ void modoGrafico(ContextoMenus& ctx) {
         while (const std::optional evento = janela.pollEvent()) {
             if (evento->is<sf::Event::Closed>()) janela.close();
             if (const auto* tecla = evento->getIf<sf::Event::KeyPressed>()) {
+                if (modoAvaliacao) {
+                    if (tecla->code == sf::Keyboard::Key::Num1) notaAvaliacao = 1;
+                    if (tecla->code == sf::Keyboard::Key::Num2) notaAvaliacao = 2;
+                    if (tecla->code == sf::Keyboard::Key::Num3) notaAvaliacao = 3;
+                    if (tecla->code == sf::Keyboard::Key::Num4) notaAvaliacao = 4;
+                    if (tecla->code == sf::Keyboard::Key::Num5) notaAvaliacao = 5;
+                    if (tecla->code == sf::Keyboard::Key::Backspace && !comentarioAvaliacao.empty()) comentarioAvaliacao.pop_back();
+                    if (tecla->code == sf::Keyboard::Key::Escape) modoAvaliacao = false;
+                }
                 if (tela == Tela::Login && tecla->code == sf::Keyboard::Key::Tab) {
                     if (modoCadastro) campoCadastro = (campoCadastro + 1) % 3;
                     else campoSenha = !campoSenha;
@@ -150,10 +165,12 @@ void modoGrafico(ContextoMenus& ctx) {
                         : (campoSenha ? senha : username);
                     if (!campoAtual.empty()) campoAtual.pop_back();
                 }
-                if (tecla->code == sf::Keyboard::Key::Escape && mostrarDetalhe) mostrarDetalhe = false;
+                if (tecla->code == sf::Keyboard::Key::Escape && mostrarDetalhe && !modoAvaliacao) mostrarDetalhe = false;
                 else if (tecla->code == sf::Keyboard::Key::Escape && tela == Tela::Loja) { busca.clear(); campoBuscaAtivo = false; }
             }
             if (const auto* texto = evento->getIf<sf::Event::TextEntered>()) {
+                if (modoAvaliacao && texto->unicode >= 32 && texto->unicode < 127 && comentarioAvaliacao.size() < 120)
+                    comentarioAvaliacao += static_cast<char>(texto->unicode);
                 if (tela == Tela::Loja && campoBuscaAtivo && texto->unicode >= 32 && texto->unicode < 127 && busca.size() < 35) busca += static_cast<char>(texto->unicode);
                 if (tela == Tela::Login && texto->unicode >= 32 && texto->unicode < 127) {
                     std::string& campoAtual = modoCadastro
@@ -315,6 +332,14 @@ void modoGrafico(ContextoMenus& ctx) {
                 tela == Tela::Trofeus ? "Suas conquistas" :
                 tela == Tela::Publicados ? "Seus jogos publicados" : "Seu perfil",
                 30, 280, 45);
+            sf::RectangleShape linhaTitulo({930.f, 2.f});
+            linhaTitulo.setPosition({280.f, 91.f});
+            linhaTitulo.setFillColor(sf::Color(48, 56, 88));
+            janela.draw(linhaTitulo);
+            sf::CircleShape brilho(4.f);
+            brilho.setPosition({280.f, 87.f});
+            brilho.setFillColor(AZUL);
+            janela.draw(brilho);
 
             if (tela == Tela::Inicio || tela == Tela::Loja || tela == Tela::Biblioteca || tela == Tela::Recomendacoes || (tela == Tela::Publicados && jogador)) {
                 std::vector<Item*> jogos;
@@ -528,7 +553,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 desenharTexto(janela, fonte, "Tamanho: " + std::to_string(jogoSelecionado->getArmazenamento()) + " GB", 15, 405, 345);
                 desenharTexto(janela, fonte, "Price: R$ " + formatarDinheiro(jogoSelecionado->getPreco()), 17, 405, 390, AZUL);
                 desenharTexto(janela, fonte, "Avaliacoes: " + std::to_string(jogoSelecionado->getAvaliacoes().size()) +
-                    "  |  Media: " + std::to_string(jogoSelecionado->calcularMedia()).substr(0, 3), 13, 405, 425, SECUNDARIO);
+                    "  |  Media: " + formatarDinheiro(jogoSelecionado->calcularMedia()), 13, 405, 425, SECUNDARIO);
                 if (jogador && !jogador->getBiblioteca().possui(jogoSelecionado)) {
                     if (botao(janela, fonte, "Comprar", {{405.f, 475.f}, {160.f, 48.f}}, mouse, clicado, true)) {
                         try {
@@ -550,7 +575,53 @@ void modoGrafico(ContextoMenus& ctx) {
                         if (!jogoSelecionado->executar()) aviso = "Nao foi possivel iniciar o jogo.";
                     }
                 }
-                if (botao(janela, fonte, "Fechar", {{850.f, 570.f}, {120.f, 42.f}}, mouse, clicado)) mostrarDetalhe = false;
+                if (jogador && jogador->getBiblioteca().possui(jogoSelecionado)) {
+                    bool jaAvaliou = false;
+                    for (const Avaliacao* avaliacao : jogoSelecionado->getAvaliacoes()) {
+                        if (avaliacao && avaliacao->getAutor() == jogador) jaAvaliou = true;
+                    }
+                    if (!modoAvaliacao && !jaAvaliou && botao(janela, fonte, "Avaliar jogo", {{405.f, 535.f}, {160.f, 42.f}}, mouse, clicado)) {
+                        modoAvaliacao = true;
+                        notaAvaliacao = 5;
+                        comentarioAvaliacao.clear();
+                    }
+                    if (jaAvaliou) desenharTexto(janela, fonte, "Voce ja avaliou este jogo.", 12, 405, 545, AZUL);
+                }
+                if (botao(janela, fonte, "Fechar", {{850.f, 570.f}, {120.f, 42.f}}, mouse, clicado)) {
+                    mostrarDetalhe = false;
+                    modoAvaliacao = false;
+                }
+                if (modoAvaliacao) {
+                    sf::RectangleShape painelAvaliacao({690.f, 230.f});
+                    painelAvaliacao.setPosition({395.f, 340.f});
+                    painelAvaliacao.setFillColor(sf::Color(22, 27, 43));
+                    painelAvaliacao.setOutlineThickness(2.f);
+                    painelAvaliacao.setOutlineColor(AZUL);
+                    janela.draw(painelAvaliacao);
+                    desenharTexto(janela, fonte, "AVALIE SUA EXPERIENCIA", 17, 420, 360, TEXTO);
+                    desenharTexto(janela, fonte, "Escolha uma nota de 1 a 5 usando o teclado", 12, 420, 393, SECUNDARIO);
+                    std::string estrelas;
+                    for (int n = 1; n <= 5; ++n) estrelas += (n <= notaAvaliacao ? "[X] " : "[ ] ");
+                    desenharTexto(janela, fonte, estrelas, 20, 420, 420, AZUL);
+                    desenharTexto(janela, fonte, "Comentario (max. 120 caracteres):", 12, 420, 458, SECUNDARIO);
+                    sf::RectangleShape caixaComentario({625.f, 42.f});
+                    caixaComentario.setPosition({420.f, 480.f});
+                    caixaComentario.setFillColor(PAINEL);
+                    caixaComentario.setOutlineThickness(1.f);
+                    caixaComentario.setOutlineColor(sf::Color(70, 80, 115));
+                    janela.draw(caixaComentario);
+                    desenharTexto(janela, fonte, comentarioAvaliacao.empty() ? "Digite seu comentario..." : comentarioAvaliacao, 13, 432, 492, comentarioAvaliacao.empty() ? SECUNDARIO : TEXTO);
+                    if (botao(janela, fonte, "PUBLICAR AVALIACAO", {{420.f, 535.f}, {220.f, 38.f}}, mouse, clicado, true)) {
+                        if (comentarioAvaliacao.empty()) aviso = "Escreva um comentario antes de publicar.";
+                        else {
+                            jogoSelecionado->adicionarAvaliacao(new Avaliacao(notaAvaliacao, comentarioAvaliacao, jogador));
+                            ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                            aviso = "Avaliacao publicada com sucesso.";
+                            modoAvaliacao = false;
+                        }
+                    }
+                    if (botao(janela, fonte, "CANCELAR", {{665.f, 535.f}, {130.f, 38.f}}, mouse, clicado)) modoAvaliacao = false;
+                }
             }
         }
         janela.display();
