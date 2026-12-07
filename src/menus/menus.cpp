@@ -13,7 +13,6 @@
 #include "../../include/social/avaliacao.hpp"
 #include "../../include/usuario/desenvolvedor.hpp"
 #include "../../include/usuario/jogador.hpp"
-#include "../../include/item/jogojogavel.hpp"
 
 namespace {
 
@@ -517,6 +516,8 @@ void emprestarJogo(Jogador& jogador, ContextoMenus& ctx) {
             return;
         }
         ctx.emprestimos.push_back(std::move(emprestimo));
+        if (!ctx.repositorio.salvarEmprestimos(ctx.emprestimos))
+            std::cerr << "Aviso: nao foi possivel salvar o emprestimo." << std::endl;
         std::cout << jogo->getNome() << " emprestado para " << amigos[n - 1]->getNome()
                   << " por " << dias << " dia(s)." << std::endl;
     } catch (const std::exception& e) {
@@ -547,6 +548,8 @@ void devolverJogo(Jogador& jogador, ContextoMenus& ctx) {
         return;
     }
     if (meus[n - 1]->devolver()) {
+        if (!ctx.repositorio.salvarEmprestimos(ctx.emprestimos))
+            std::cerr << "Aviso: nao foi possivel atualizar emprestimos.txt." << std::endl;
         std::cout << "Jogo devolvido." << std::endl;
     } else {
         std::cerr << "Erro: " << meus[n - 1]->getUltimoErro() << std::endl;
@@ -869,10 +872,7 @@ void menuJogar(Jogador& jogador, ContextoMenus&) {
             return;
         }
         if (jogo != nullptr && jogo->executar()) {
-            // Troféu só quando o jogador vence a partida
-            JogoJogavel* jogavel = dynamic_cast<JogoJogavel*>(jogo);
-            if (jogavel == nullptr || jogavel->venceuUltimaPartida())
-                liberarTrofeu(jogador, *jogo);
+            liberarTrofeu(jogador, *jogo);
         }
     }
 }

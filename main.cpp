@@ -125,7 +125,7 @@ void criarConta(std::vector<std::unique_ptr<Usuario>>& usuarios)
     std::cout << "Senha: ";
     std::cin >> senha;
 
-    //find procura o caractere ; e o npos é o retorno quando não encontrou
+    //find procura o caractere ; e o npos e o retorno quando nao encontrou
     if (nome.find(';') != std::string::npos ||
         username.find(';') != std::string::npos ||
         senha.find(';') != std::string::npos)
@@ -177,7 +177,7 @@ void criarConta(std::vector<std::unique_ptr<Usuario>>& usuarios)
 // Grava jogos, jogadores e biblioteca em arquivo; avisa se algo falhar
 void salvarDados(ContextoMenus& ctx)
 {
-    if (!ctx.repositorio.salvar(ctx.usuarios, ctx.loja))
+    if (!ctx.repositorio.salvar(ctx.usuarios, ctx.loja) || !ctx.repositorio.salvarEmprestimos(ctx.emprestimos))
     {
         std::cerr << "Aviso: nao foi possivel salvar todos os dados." << std::endl;
     }
@@ -408,6 +408,7 @@ int main(int argc, char *argv[])
 
     // Modo interativo
     ContextoMenus ctx{usuarios, loja, repositorio, {}};
+    repositorio.carregarEmprestimos(usuarios, loja, ctx.emprestimos);
 
     while (true)
     {

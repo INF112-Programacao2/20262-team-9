@@ -7,13 +7,14 @@
 #include "../item/item.hpp"
 #include "../loja/loja.hpp"
 #include "../usuario/usuario.hpp"
+#include "../social/emprestimo.hpp"
 
 class Desenvolvedor;
 
 /* Guarda e recupera os jogos e os dados dos jogadores em arquivos de texto.
- * - É dona dos Item criados (deve viver mais que a Loja e os usuários).
- * - jogos.txt: jogos, troféus e avaliações.
- * - jogadores.txt: saldo, gêneros favoritos, amigos, troféus e biblioteca.
+ * - E dona dos Item criados (deve viver mais que a Loja e os usuarios).
+ * - jogos.txt: jogos, trofeus e avaliacoes.
+ * - jogadores.txt: saldo, generos favoritos, amigos, trofeus e biblioteca.
  */
 class Repositorio {
 private:
@@ -29,15 +30,18 @@ private:
 public:
     explicit Repositorio(std::string pasta = "arquivosInformacoes");
 
-    // Chamar uma vez, depois de carregar os usuários.
-    // Lança runtime_error se um arquivo existir e não puder ser lido (não sobrescreva nesse caso)
+    // Chamar uma vez, depois de carregar os usuarios.
+    // Lanca runtime_error se um arquivo existir e nao puder ser lido (nao sobrescreva nesse caso)
     void carregar(const std::vector<std::unique_ptr<Usuario>>& usuarios, Loja& loja);
 
-    // Retorna false se não conseguir gravar. Guarda a versão anterior em .bak
+    // Retorna false se nao conseguir gravar. Guarda a versao anterior em .bak
     bool salvar(const std::vector<std::unique_ptr<Usuario>>& usuarios, const Loja& loja) const;
+    void carregarEmprestimos(const std::vector<std::unique_ptr<Usuario>>& usuarios, const Loja& loja,
+                             std::vector<std::unique_ptr<Emprestimo>>& emprestimos) const;
+    bool salvarEmprestimos(const std::vector<std::unique_ptr<Emprestimo>>& emprestimos) const;
 
     // Cria o jogo, coloca na loja e publica no desenvolvedor.
-    // Lança invalid_argument para dados inválidos ou texto com ponto e vírgula
+    // Lanca invalid_argument para dados invalidos ou texto com ponto e virgula
     Item* cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, const std::string& nome,
                         double armazenamento, const std::string& genero, double preco, int faixaEtaria,
                         const std::string& descricao = "", const std::string& imagem = "");

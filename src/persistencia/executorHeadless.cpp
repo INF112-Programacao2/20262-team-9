@@ -13,6 +13,8 @@
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#include <cmath>
+
 
 // Funcoes auxiliares locais que so existem neste arquivo
 
@@ -191,7 +193,7 @@ std::string ExecutorLote::adicionarSaldo(const Args& a) {
     exigirArgs(a, 2, "ADD_SALDO username valor");
     Jogador* jogador = buscarJogador(a[1]);
     double valor = lerDouble(a[2], "valor");
-    if (valor <= 0) {
+    if (!std::isfinite(valor) || valor <= 0) {   // linha alterada
         throw std::invalid_argument("O valor deve ser maior que zero.");
     }
     jogador->addSaldo(valor);
@@ -271,6 +273,9 @@ std::string ExecutorLote::avaliar(const Args& a) {
     Jogador* jogador = buscarJogador(a[1]);
     Item* jogo = buscarJogo(a[2]);
     int nota = lerInt(a[3], "nota");
+    if (nota < 1 || nota > 5) {
+    throw std::invalid_argument("A nota deve ser de 1 a 5.");
+}
     // unique_ptr evita vazamento se a biblioteca recusar; release() passa a posse ao Item
     auto avaliacao = std::make_unique<Avaliacao>(nota, comEspacos(a[4]), jogador);
     jogador->getBiblioteca().adicionarAvaliacaoJogo(jogo, avaliacao.get());

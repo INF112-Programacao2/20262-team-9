@@ -4,7 +4,6 @@
 #include "../../include/social/avaliacao.hpp"
 #include "../../include/usuario/desenvolvedor.hpp"
 #include "../../include/usuario/jogador.hpp"
-#include "../../include/item/fabricajogos.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -14,6 +13,8 @@
 #include <map>
 #include <sstream>
 #include <stdexcept>
+#include <ctime>
+#include "../../include/usuario/jogador.hpp"
 
 namespace {
 
@@ -107,6 +108,18 @@ bool gravar(const std::string& pasta, const std::string& nome, const std::string
             std::cerr << "Aviso: sem copia de seguranca de " << caminho << std::endl;
         }
     }
+    // No Windows, rename() nao substitui um destino existente.
+    // A versao anterior ja foi copiada para .bak acima.
+    if (std::filesystem::exists(caminho, ec)) {
+        ec.clear();
+        std::filesystem::remove(caminho, ec);
+        if (ec) {
+            std::cerr << "Nao foi possivel substituir " << caminho << ": " << ec.message() << std::endl;
+            std::filesystem::remove(temporario, ec);
+            return false;
+        }
+    }
+    ec.clear();
     std::filesystem::rename(temporario, caminho, ec);
     if (ec) {
         std::cerr << "Nao foi possivel atualizar " << caminho << ": " << ec.message() << std::endl;
@@ -130,29 +143,6 @@ std::map<std::string, Jogador*> jogadoresPorUsername(const Usuarios& usuarios) {
     return mapa;
 }
 
-// Todos os usuarios (jogadores e desenvolvedores): o tema existe para os dois tipos
-std::map<std::string, Usuario*> usuariosPorUsername(const Usuarios& usuarios) {
-    std::map<std::string, Usuario*> mapa;
-    for (const auto& u : usuarios) {
-        mapa[u->getUsername()] = u.get();
-    }
-    return mapa;
-}
-
-// Aplica a linha "P;username;fonte;cor;sons;fundo". Valores fora das listas invalidam a linha inteira
-bool aplicarTema(Usuario& usuario, const Campos& c) {
-    if (c.size() != 6 || !Tema::fonteValida(c[2]) || !Tema::corValida(c[3]) ||
-        !Tema::audioValida(c[4]) || !Tema::corFundoValida(c[5])) {
-        return false;
-    }
-    Tema& tema = usuario.getTema();
-    tema.mudarFonte(c[2]);
-    tema.mudarCor(c[3]);
-    tema.mudarEstSons(c[4]);
-    tema.mudarCorFundo(c[5]);
-    return true;
-}
-
 }
 
 Repositorio::Repositorio(std::string pasta) : _pasta(pasta), _carregado(false) {}
@@ -172,6 +162,43 @@ bool Repositorio::salvar(const Usuarios& usuarios, const Loja& loja) const {
     return jogos && jogadores;
 }
 
+void Repositorio::carregarEmprestimos(const Usuarios& usuarios, const Loja& loja,
+                                     std::vector<std::unique_ptr<Emprestimo>>& emprestimos) const {
+    auto jogadores = jogadoresPorUsername(usuarios);
+    const std::string arquivo = _pasta + "/emprestimos.txt";
+    for (const std::string& linha : lerLinhas(arquivo)) {
+        Campos c = dividir(linha);
+        int idJogo = 0;
+        if (c.size() != 3 || !lerNumero(c[0], idJogo) || !jogadores.count(c[1]) || !jogadores.count(c[2])) {
+            avisar(arquivo, linha);
+            continue;
+        }
+        Item* jogo = loja.buscarJogo(idJogo);
+        if (!jogo) { avisar(arquivo, linha); continue; }
+        std::time_t agora = std::time(nullptr);
+        std::tm inicio = *std::localtime(&agora);
+        std::tm fim = inicio;
+        fim.tm_mday += 30;
+        std::mktime(&fim);
+        try {
+            auto emprestimo = std::make_unique<Emprestimo>(jogo, jogadores[c[1]], jogadores[c[2]], inicio, fim);
+            if (emprestimo->emprestar()) emprestimos.push_back(std::move(emprestimo));
+            else std::cerr << "Nao foi possivel restaurar emprestimo: " << emprestimo->getUltimoErro() << std::endl;
+        } catch (const std::exception& e) { std::cerr << "Emprestimo ignorado: " << e.what() << std::endl; }
+    }
+}
+
+bool Repositorio::salvarEmprestimos(const std::vector<std::unique_ptr<Emprestimo>>& emprestimos) const {
+    std::ostringstream saida;
+    saida << "# idJogo;usernameDono;usernameReceptor\n";
+    for (const auto& e : emprestimos) {
+        if (!e || !e->isAtivo()) continue;
+        saida << e->getJogoEmprestado()->getIdItem() << ';' << limpar(e->getDono()->getUsername())
+              << ';' << limpar(e->getReceptor()->getUsername()) << '\n';
+    }
+    return gravar(_pasta, "emprestimos.txt", saida.str());
+}
+
 Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, const std::string& nome,
                                  double armazenamento, const std::string& genero, double preco, int faixaEtaria,
                                  const std::string& descricao, const std::string& imagem) {
@@ -183,7 +210,7 @@ Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, c
     }
     std::unique_ptr<Item> jogo;
     if (jogavel) {
-        jogo = criarJogoJogavel(0, dev, nome, armazenamento, genero, preco, faixaEtaria);
+        jogo = std::make_unique<JogoJogavel>(0, dev, nome, armazenamento, genero, preco, faixaEtaria);
     } else {
         jogo = std::make_unique<JogoMidia>(0, dev, nome, armazenamento, genero, preco, faixaEtaria);
     }
@@ -220,7 +247,7 @@ void Repositorio::carregarJogos(const Usuarios& usuarios, Loja& loja) {
                 }
                 std::unique_ptr<Item> jogo;
                 if (c[2] == "Jogavel") {
-                    jogo = criarJogoJogavel(id, devs[c[3]], c[4], arm, c[6], preco, faixa);
+                    jogo = std::make_unique<JogoJogavel>(id, devs[c[3]], c[4], arm, c[6], preco, faixa);
                 } else if (c[2] == "Midia") {
                     jogo = std::make_unique<JogoMidia>(id, devs[c[3]], c[4], arm, c[6], preco, faixa);
                 } else {
@@ -263,32 +290,9 @@ void Repositorio::carregarJogos(const Usuarios& usuarios, Loja& loja) {
 void Repositorio::carregarJogadores(const Usuarios& usuarios, const Loja& loja) {
     const std::string arquivo = _pasta + "/jogadores.txt";
     auto jogadores = jogadoresPorUsername(usuarios);
-    auto todos = usuariosPorUsername(usuarios);
 
     for (const std::string& linha : lerLinhas(arquivo)) {
         Campos c = dividir(linha);
-
-        // P (tema) vale para qualquer usuario; N (notificacoes) so para jogadores
-        if (c.size() >= 3 && c[0] == "P") {
-            if (!todos.count(c[1]) || !aplicarTema(*todos[c[1]], c)) {
-                avisar(arquivo, linha);
-            }
-            continue;
-        }
-        if (c.size() >= 3 && c[0] == "N") {
-            if (!jogadores.count(c[1]) || c.size() != 3 || (c[2] != "0" && c[2] != "1")) {
-                avisar(arquivo, linha);
-                continue;
-            }
-            Configuracoes& config = jogadores[c[1]]->getConfig();
-            if (c[2] == "1") {
-                config.ativarNotif();
-            } else {
-                config.desativarNotif();
-            }
-            continue;
-        }
-
         if (c.size() < 3 || !jogadores.count(c[1])) {
             avisar(arquivo, linha);
             continue;
@@ -374,21 +378,13 @@ bool Repositorio::salvarJogos(const Loja& loja) const {
 bool Repositorio::salvarJogadores(const Usuarios& usuarios) const {
     std::ostringstream saida;
     saida << "# S;username;saldo\n# G;username;genero\n# F;username;amigo\n"
-          << "# T;username;nome;descricao;objetivo\n# B;username;idJogo;instalado(0/1)\n"
-          << "# P;username;fonte;cor;sons;fundo (tema, jogador ou desenvolvedor)\n"
-          << "# N;username;notificacoes(0/1)\n";
+          << "# T;username;nome;descricao;objetivo\n# B;username;idJogo;instalado(0/1)\n";
     for (const auto& u : usuarios) {
-        const Tema& tema = u->getTema();
-        saida << "P;" << limpar(u->getUsername()) << ';' << limpar(tema.getFonte()) << ';'
-              << limpar(tema.getCorDetalhe()) << ';' << limpar(tema.getAudios()) << ';'
-              << limpar(tema.getCorFundo()) << '\n';
-
         Jogador* j = dynamic_cast<Jogador*>(u.get());
         if (j == nullptr) {
             continue;
         }
         const std::string nome = limpar(j->getUsername());
-        saida << "N;" << nome << ';' << (j->getConfig().getNotificacoes() ? 1 : 0) << '\n';
         saida << "S;" << nome << ';' << paraTexto(j->getSaldo()) << '\n';
         for (const std::string& g : j->getGenFav()) {
             saida << "G;" << nome << ';' << limpar(g) << '\n';
