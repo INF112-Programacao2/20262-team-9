@@ -1,8 +1,0 @@
-
-1;Jogador;Anthony;Anthony;123
-
-2;Desenvolvedor;Estudio Console;studio;123
-
-3;Jogador;Lucas;Lucas;123
-
-4;Desenvolvedor;Davi;Davi;123
