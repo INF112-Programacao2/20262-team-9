@@ -10,25 +10,30 @@ CMAKE    ?= cmake
 
 SFML_VERSION := 3.1.0
 SFML_REPOSITORY := https://github.com/SFML/SFML.git
-SFML_ROOT ?= libs/SFML
 
 ifeq ($(OS),Windows_NT)
+PLATFORM_DIR := windows
+SFML_ROOT ?= libs/SFML
 TARGET := executavel.exe
 SFML_PLATFORM_LIBS := -lopengl32 -lwinmm -lgdi32
 RUNTIME_LINK_FLAGS := -static-libgcc -static-libstdc++
 else
+PLATFORM_DIR := linux
+SFML_ROOT ?= libs/SFML-linux
 TARGET := executavel
 SFML_PLATFORM_LIBS := -lX11 -lXrandr -lXcursor -lXi -ludev -lGL
 RUNTIME_LINK_FLAGS :=
 endif
 
+BUILD_ROOT := build/$(PLATFORM_DIR)
+
 SFML_LOCAL_HEADER := $(wildcard $(SFML_ROOT)/include/SFML/Graphics.hpp)
 SFML_LOCAL_LIBRARY := $(wildcard $(SFML_ROOT)/lib/libsfml-graphics.*)
 
 ifeq ($(and $(SFML_LOCAL_HEADER),$(SFML_LOCAL_LIBRARY)),)
-SFML_ROOT := build/_deps/sfml-install
+SFML_ROOT := $(BUILD_ROOT)/_deps/sfml-install
 SFML_SOURCE_DIR := build/_deps/SFML
-SFML_BUILD_DIR := build/_deps/sfml-build
+SFML_BUILD_DIR := $(BUILD_ROOT)/_deps/sfml-build
 SFML_CONFIG := $(SFML_ROOT)/lib/cmake/SFML/SFMLConfig.cmake
 SFML_DEPENDENCY := $(SFML_CONFIG)
 else
@@ -43,7 +48,7 @@ INCLUDES := -Iinclude -Iinclude/item -Iinclude/loja -Iinclude/social \
             -Iinclude/usuario -Iinclude/persistencia $(SFML_CXXFLAGS)
 
 SRCS := main.cpp $(wildcard src/*/*.cpp)
-OBJS := $(patsubst %.cpp,build/%.o,$(SRCS))
+OBJS := $(patsubst %.cpp,$(BUILD_ROOT)/%.o,$(SRCS))
 DEPS := $(OBJS:.o=.d)
 
 ifeq ($(OS),Windows_NT)
@@ -83,7 +88,7 @@ endif
 $(TARGET): $(OBJS) $(SFML_DEPENDENCY)
 	$(CXX) $(CXXFLAGS) $(OBJS) -o $@ $(SFML_LIBS) $(RUNTIME_LINK_FLAGS)
 
-build/%.o: %.cpp
+$(BUILD_ROOT)/%.o: %.cpp
 ifeq ($(OS),Windows_NT)
 	@if not exist "$(subst /,\,$(@D))" mkdir "$(subst /,\,$(@D))"
 else
