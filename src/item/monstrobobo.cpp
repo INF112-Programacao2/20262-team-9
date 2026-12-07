@@ -52,7 +52,7 @@ bool MonstroBobo::cumpriu(const std::string& objetivo) const {
     return JogoJogavel::cumpriu(objetivo);
 }
 
-bool MonstroBobo::executar() {
+bool MonstroBobo::executarPartida() {
     iniciar();
     std::cout << "== Monstro Bobo ==\nDerrote o monstro antes que ele derrote voce." << std::endl;
     while (!terminou()) {

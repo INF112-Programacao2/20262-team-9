@@ -14,8 +14,8 @@ public:
                 std::string genero, double preco, int faixaEtaria);
     ~JogoJogavel() override = default;
 
-    // Sobrescrita polimórfica: carrega o executável digital do jogo
-    bool executar() override;
+    // Executa o fluxo comum antes da lógica específica de cada jogo.
+    bool executar() final override;
     //Verdadeiro se o jogador venceu a ultima partida, so entao ganha trofeu
     bool venceuUltimaPartida() const;
     // Diz se a ultima partida cumpriu o objetivo de um trofeu
@@ -25,6 +25,7 @@ public:
     static bool isAutomatico();
 
 protected:
+    virtual bool executarPartida();
     bool _venceu = false; // resultado da ultima partida
     static bool _automatico; // compartilhado por todos os jogos
 };

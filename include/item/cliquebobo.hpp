@@ -9,12 +9,14 @@ class CliqueBobo : public JogoJogavel {
 public:
     static const int META = 10;
     using JogoJogavel::JogoJogavel;
-    bool executar() override;
     bool cumpriu(const std::string& objetivo) const override;
     void iniciar();
     void clicar();
     void errar() { ++_erros; }
     int getCliques() const { return _cliques; }
+
+protected:
+    bool executarPartida() override;
 
 private:
     int _cliques = 0;

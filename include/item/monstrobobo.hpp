@@ -8,7 +8,6 @@
 class MonstroBobo : public JogoJogavel {
 public:
     using JogoJogavel::JogoJogavel;
-    bool executar() override;
     bool cumpriu(const std::string& objetivo) const override;
     void iniciar();
     std::string agir(char acao); // joga um turno e devolve o que aconteceu
@@ -16,6 +15,9 @@ public:
     int getVida() const { return _vida; }
     int getVidaMonstro() const { return _vidaMonstro; }
     int getCuras() const { return _curas; }
+
+protected:
+    bool executarPartida() override;
 
 private:
     int _vida = 30;
