@@ -3,8 +3,11 @@
 #include "../../include/usuario/desenvolvedor.hpp"
 #include "../../include/item/item.hpp"
 #include "../../include/social/avaliacao.hpp"
-#include "../../include/item/jogojogavel.hpp"
+#include "../../include/item/cliquebobo.hpp"
+#include "../../include/item/monstrobobo.hpp"
 #include <fstream>
+#include <ctime>
+#include "../../include/social/emprestimo.hpp"
 #include <set>
 
 #include <SFML/Graphics.hpp>
@@ -130,6 +133,10 @@ void modoGrafico(ContextoMenus& ctx) {
     std::string comentarioAvaliacao;
 
     std::size_t pagina = 0;
+    int extra = 0; // 0 nada, 1 emprestar, 2 comentarios
+    Item* partida = nullptr; // minigame aberto na janela
+    std::string relato;
+    bool premiado = false;
     Tela telaAnterior = tela;
 
     while (janela.isOpen()) {
@@ -205,6 +212,8 @@ void modoGrafico(ContextoMenus& ctx) {
         // Com a janela de detalhes aberta, o clique vale so para ela
         const bool cliqueModal = mostrarDetalhe && clicado;
         if (mostrarDetalhe) clicado = false;
+        const bool cliquePartida = partida && (clicado || cliqueModal);
+        if (partida) clicado = false;
         if (tela != telaAnterior) { pagina = 0; telaAnterior = tela; }
         sf::RectangleShape faixaSuperior({1280.f, 4.f});
         faixaSuperior.setFillColor(AZUL);
@@ -438,6 +447,8 @@ void modoGrafico(ContextoMenus& ctx) {
                     if (botao(janela, fonte, "Detalhes", {{x + 112.f, yy + 202.f}, {98.f, 30.f}}, mouse, clicado)) {
                         jogoSelecionado = item;
                         mostrarDetalhe = true;
+                        extra = 0;
+                        modoAvaliacao = false;
                     }
                 }
                 if (jogos.empty()) desenharTexto(janela, fonte, tela == Tela::Recomendacoes ? "Ainda nao ha recomendacoes. Favorite alguns generos." : "Ainda nao ha jogos para mostrar.", 17, 285, 190, SECUNDARIO);
@@ -492,16 +503,22 @@ void modoGrafico(ContextoMenus& ctx) {
                 }
             } else if (tela == Tela::Trofeus && jogador) {
                 desenharTexto(janela, fonte, "CONQUISTAS DESBLOQUEADAS", 13, 285, 110, SECUNDARIO);
-                const auto& trofeus = jogador->getTrofeus();
-                if (trofeus.empty()) desenharTexto(janela, fonte, "Nenhum trofeu conquistado ainda.", 17, 285, 155, SECUNDARIO);
-                float yTrofeu = 150.f;
-                for (const auto& trofeu : trofeus) {
-                    sf::RectangleShape cartao({650.f, 82.f}); cartao.setPosition({285.f, yTrofeu});
-                    cartao.setFillColor(PAINEL); cartao.setOutlineThickness(1.f); cartao.setOutlineColor(sf::Color(51, 58, 82)); janela.draw(cartao);
-                    sf::CircleShape medalha(19.f); medalha.setPosition({305.f, yTrofeu + 20.f}); medalha.setFillColor(AZUL); janela.draw(medalha);
-                    desenharTexto(janela, fonte, trofeu.getNome(), 17, 355, yTrofeu + 13.f);
-                    desenharTexto(janela, fonte, trofeu.getDescricao(), 12, 355, yTrofeu + 43.f, SECUNDARIO);
-                    yTrofeu += 94.f;
+                const auto& ganhos = jogador->getTrofeus();
+                float yTrofeu = 105.f;
+                for (const Item* item : ctx.loja.getCatalogo()) {
+                    for (const auto& trofeu : item->getListaTrofeus()) {
+                        if (yTrofeu > 700.f) break;
+                        const bool aberto = std::any_of(ganhos.begin(), ganhos.end(),
+                            [&](const auto& t) { return t.getNome() == trofeu.getNome(); });
+                        sf::RectangleShape cartao({865.f, 68.f}); cartao.setPosition({285.f, yTrofeu});
+                        cartao.setFillColor(PAINEL); janela.draw(cartao);
+                        sf::CircleShape medalha(17.f); medalha.setPosition({305.f, yTrofeu + 17.f});
+                        medalha.setFillColor(aberto ? AZUL : sf::Color(70, 74, 90)); janela.draw(medalha);
+                        desenharTexto(janela, fonte, trofeu.getNome() + "  (" + item->getNome() + ")", 16, 355, yTrofeu + 10.f, aberto ? TEXTO : SECUNDARIO);
+                        desenharTexto(janela, fonte, trofeu.getDescricao(), 12, 355, yTrofeu + 40.f, SECUNDARIO);
+                        desenharTexto(janela, fonte, aberto ? "DESBLOQUEADO" : "TRANCADO", 13, 1000, yTrofeu + 25.f, aberto ? AZUL : SECUNDARIO);
+                        yTrofeu += 76.f;
+                    }
                 }
             } else if (tela == Tela::Notificacoes && jogador) {
                 auto& notificacoes = jogador->getNotificacoes();
@@ -638,7 +655,7 @@ void modoGrafico(ContextoMenus& ctx) {
             if (!aviso.empty()) desenharTexto(janela, fonte, aviso, 11, 285, 773, SECUNDARIO);
 
             if (mostrarDetalhe && jogoSelecionado) {
-                clicado = cliqueModal && !modoAvaliacao;
+                clicado = cliqueModal && !modoAvaliacao && extra == 0;
                 sf::RectangleShape fundoModal({760.f, 500.f});
                 fundoModal.setPosition({360.f, 150.f});
                 fundoModal.setFillColor(sf::Color(29, 34, 53));
@@ -672,21 +689,12 @@ void modoGrafico(ContextoMenus& ctx) {
                         } catch (const std::exception& e) { aviso = e.what(); }
                     }
                     if (instalado && botao(janela, fonte, "Jogar", {{755.f, 475.f}, {110.f, 48.f}}, mouse, clicado, true)) {
-                        // Na janela a partida e simulada: ler do terminal travaria a interface
-                        JogoJogavel::setModoAutomatico(true);
-                        const bool venceu = jogoSelecionado->executar();
-                        JogoJogavel::setModoAutomatico(false);
-                        aviso = venceu ? "Partida concluida." : "A partida nao foi vencida.";
-                        const auto& ganhos = jogador->getTrofeus();
-                        for (const auto& trofeu : jogoSelecionado->getListaTrofeus()) {
-                            if (!venceu) break;
-                            if (std::any_of(ganhos.begin(), ganhos.end(), [&](const auto& t) { return t.getNome() == trofeu.getNome(); })) continue;
-                            jogador->conqTrofeu(trofeu);
-                            jogador->receberNotif(Notificacao("Trofeu conquistado: " + trofeu.getNome()));
-                            aviso = "Trofeu conquistado: " + trofeu.getNome();
-                            ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
-                            break;
-                        }
+                        if (auto* c = dynamic_cast<CliqueBobo*>(jogoSelecionado)) { c->iniciar(); partida = c; }
+                        else if (auto* m = dynamic_cast<MonstroBobo*>(jogoSelecionado)) { m->iniciar(); partida = m; }
+                        else aviso = "Este jogo nao tem minigame.";
+                        relato.clear();
+                        premiado = false;
+                        if (partida) mostrarDetalhe = false;
                     }
                 }
                 if (jogador && jogador->getBiblioteca().possui(jogoSelecionado)) {
@@ -710,9 +718,83 @@ void modoGrafico(ContextoMenus& ctx) {
                         desenharTexto(janela, fonte, estrelasDadas, 15, 405, 568, AZUL);
                     }
                 }
+                if (jogador && jogador->getBiblioteca().possui(jogoSelecionado)) {
+                    auto& bib = jogador->getBiblioteca();
+                    if (bib.foiRecebido(jogoSelecionado)) {
+                        if (botao(janela, fonte, "Devolver", {{520.f, 595.f}, {150.f, 42.f}}, mouse, clicado)) {
+                            for (const auto& e : ctx.emprestimos) {
+                                if (!e->isAtivo() || e->getReceptor() != jogador || e->getJogoEmprestado() != jogoSelecionado) continue;
+                                aviso = e->devolver() ? "Jogo devolvido." : e->getUltimoErro();
+                                ctx.repositorio.salvarEmprestimos(ctx.emprestimos);
+                                ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                                mostrarDetalhe = false;
+                                break;
+                            }
+                        }
+                    } else if (bib.estaCedido(jogoSelecionado)) {
+                        desenharTexto(janela, fonte, "Emprestado a um amigo", 13, 505, 608, SECUNDARIO);
+                    } else if (botao(janela, fonte, "Emprestar", {{520.f, 595.f}, {150.f, 42.f}}, mouse, clicado)) {
+                        extra = 1;
+                        clicado = false;
+                    }
+                }
+                if (botao(janela, fonte, "Comentarios", {{685.f, 595.f}, {150.f, 42.f}}, mouse, clicado)) {
+                    extra = 2;
+                    clicado = false;
+                }
                 if (botao(janela, fonte, "Fechar", {{850.f, 570.f}, {120.f, 42.f}}, mouse, clicado)) {
                     mostrarDetalhe = false;
                     modoAvaliacao = false;
+                }
+                if (extra != 0) {
+                    clicado = cliqueModal;
+                    sf::RectangleShape painel({690.f, 420.f}); painel.setPosition({395.f, 180.f});
+                    painel.setFillColor(sf::Color(22, 27, 43)); painel.setOutlineThickness(2.f);
+                    painel.setOutlineColor(AZUL); janela.draw(painel);
+                    float yl = 240.f;
+                    if (extra == 1) {
+                        desenharTexto(janela, fonte, "EMPRESTAR POR 7 DIAS PARA:", 17, 420, 200);
+                        if (jogador->getAmigos().empty()) desenharTexto(janela, fonte, "Voce ainda nao tem amigos.", 14, 420, yl, SECUNDARIO);
+                        for (auto* amigo : jogador->getAmigos()) {
+                            if (yl > 500.f) break;
+                            if (botao(janela, fonte, amigo->getNome() + "  @" + amigo->getUsername(), {{420.f, yl}, {640.f, 40.f}}, mouse, clicado)) {
+                                std::time_t agora = std::time(nullptr);
+                                std::tm inicio = *std::localtime(&agora);
+                                std::tm fim = inicio;
+                                fim.tm_mday += 7;
+                                std::mktime(&fim);
+                                try {
+                                    auto e = std::make_unique<Emprestimo>(jogoSelecionado, jogador, amigo, inicio, fim);
+                                    if (e->emprestar()) {
+                                        ctx.emprestimos.push_back(std::move(e));
+                                        amigo->receberNotif(Notificacao(jogador->getNome() + " emprestou " + jogoSelecionado->getNome()));
+                                        ctx.repositorio.salvarEmprestimos(ctx.emprestimos);
+                                        ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                                        aviso = "Jogo emprestado.";
+                                        extra = 0;
+                                        mostrarDetalhe = false;
+                                    } else aviso = e->getUltimoErro();
+                                } catch (const std::exception& erro) { aviso = erro.what(); }
+                                clicado = false;
+                            }
+                            yl += 48.f;
+                        }
+                        desenharTexto(janela, fonte, aviso, 12, 420, 520, SECUNDARIO);
+                    } else {
+                        desenharTexto(janela, fonte, "COMENTARIOS", 17, 420, 200);
+                        const auto& lista = jogoSelecionado->getAvaliacoes();
+                        if (lista.empty()) desenharTexto(janela, fonte, "Ainda nao ha avaliacoes.", 14, 420, yl, SECUNDARIO);
+                        // Mostra as cinco mais recentes
+                        for (auto it = lista.rbegin(); it != lista.rend() && yl < 520.f; ++it, yl += 60.f) {
+                            const auto* autor = (*it)->getAutor();
+                            const std::string texto = (*it)->getComentario();
+                            desenharTexto(janela, fonte, (autor ? autor->getNome() : std::string("Anonimo")) + "  -  " +
+                                std::to_string((*it)->getNota()) + "/5", 14, 420, yl, AZUL);
+                            desenharTexto(janela, fonte, texto.substr(0, 75), 12, 420, yl + 20.f);
+                            if (texto.size() > 75) desenharTexto(janela, fonte, texto.substr(75), 12, 420, yl + 36.f);
+                        }
+                    }
+                    if (botao(janela, fonte, "Voltar", {{930.f, 545.f}, {130.f, 40.f}}, mouse, clicado)) extra = 0;
                 }
                 if (modoAvaliacao) {
                     clicado = clicado || cliqueModal;
@@ -762,6 +844,44 @@ void modoGrafico(ContextoMenus& ctx) {
                     }
                     if (botao(janela, fonte, "CANCELAR", {{665.f, 535.f}, {130.f, 38.f}}, mouse, clicado)) modoAvaliacao = false;
                 }
+            }
+
+            if (partida) {
+                clicado = cliquePartida;
+                sf::RectangleShape painel({760.f, 500.f}); painel.setPosition({360.f, 150.f});
+                painel.setFillColor(sf::Color(29, 34, 53)); painel.setOutlineThickness(2.f);
+                painel.setOutlineColor(AZUL); janela.draw(painel);
+                desenharTexto(janela, fonte, partida->getNome(), 28, 405, 185);
+                bool acabou = false;
+                if (auto* c = dynamic_cast<CliqueBobo*>(partida)) {
+                    desenharTexto(janela, fonte, "Cliques: " + std::to_string(c->getCliques()) + "/" + std::to_string(CliqueBobo::META), 20, 405, 250);
+                    const sf::FloatRect alvo({620.f, 340.f}, {240.f, 100.f});
+                    if (!c->venceuUltimaPartida()) {
+                        // Clique no painel fora do alvo conta como erro
+                        if (botao(janela, fonte, "CLIQUE!", alvo, mouse, clicado, true)) c->clicar();
+                        else if (clicado && dentro({{360.f, 150.f}, {760.f, 400.f}}, mouse)) c->errar();
+                    }
+                    acabou = c->venceuUltimaPartida();
+                } else if (auto* m = dynamic_cast<MonstroBobo*>(partida)) {
+                    desenharTexto(janela, fonte, "Voce: " + std::to_string(std::max(0, m->getVida())) + " PV   |   Monstro: " +
+                        std::to_string(std::max(0, m->getVidaMonstro())) + " PV", 20, 405, 250);
+                    if (!m->terminou()) {
+                        if (botao(janela, fonte, "Atacar", {{405.f, 400.f}, {180.f, 52.f}}, mouse, clicado, true)) relato = m->agir('a');
+                        if (botao(janela, fonte, "Defender", {{600.f, 400.f}, {180.f, 52.f}}, mouse, clicado)) relato = m->agir('d');
+                        if (botao(janela, fonte, "Curar (" + std::to_string(m->getCuras()) + ")", {{795.f, 400.f}, {180.f, 52.f}}, mouse, clicado)) relato = m->agir('c');
+                    }
+                    desenharTexto(janela, fonte, relato, 13, 405, 300, SECUNDARIO);
+                    acabou = m->terminou();
+                }
+                if (acabou && !premiado) {
+                    premiado = true;
+                    const auto novos = jogador->premiar(*partida);
+                    aviso = "Partida encerrada.";
+                    for (const auto& nome : novos) aviso += " Trofeu: " + nome + ".";
+                    ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                }
+                if (acabou) desenharTexto(janela, fonte, aviso, 13, 405, 500, AZUL);
+                if (botao(janela, fonte, "Fechar", {{960.f, 580.f}, {130.f, 44.f}}, mouse, clicado)) partida = nullptr;
             }
         }
         janela.display();

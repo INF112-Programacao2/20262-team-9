@@ -18,12 +18,14 @@ public:
     bool executar() override;
     //Verdadeiro se o jogador venceu a ultima partida, so entao ganha trofeu
     bool venceuUltimaPartida() const;
+    // Diz se a ultima partida cumpriu o objetivo de um trofeu
+    virtual bool cumpriu(const std::string& objetivo) const { return _venceu && objetivo == "vencer"; }
     //Modo automatico: o jogo se joga sozinho, sem ler o teclado (headless)
     static void setModoAutomatico(bool ligado);
     static bool isAutomatico();
 
 protected:
-    bool _venceu; // resultado da ultima partida
+    bool _venceu = false; // resultado da ultima partida
     static bool _automatico; // compartilhado por todos os jogos
 };
 
