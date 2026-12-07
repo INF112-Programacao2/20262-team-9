@@ -1,1 +1,16 @@
-.
+# J;id;tipo;desenvolvedor;nome;armazenamento;genero;preco;faixaEtaria;descricao;imagem
+# T;idJogo;nome;descricao;objetivo
+# A;idJogo;autor;nota;comentario
+J;1;Jogavel;studio;Clique Bobo;1.5;Casual;0;0;Dez cliques para vencer;
+T;1;Primeiro Clique;Venca o Clique Bobo;vencer
+J;2;Jogavel;studio;Monstro Bobo;2;RPG;0;0;Batalha por turnos contra um monstro;
+T;2;Cacador de Monstros;Derrote o Monstro Bobo;vencer
+J;3;Jogavel;studio;God of War;70;Acao;199.9;18;Aventura de acao na mitologia nordica;
+J;4;Jogavel;studio;Minecraft;1;Aventura;99.9;10;Construa e sobreviva em um mundo de blocos;
+J;5;Jogavel;studio;GTA V;100;Acao;129.9;18;Mundo aberto de acao e crime;
+J;6;Jogavel;studio;The Witcher 3;50;RPG;79.9;18;RPG de mundo aberto com monstros e escolhas;
+J;7;Jogavel;studio;Celeste;1;Plataforma;36.99;10;Plataforma desafiador sobre escalar uma montanha;
+J;8;Jogavel;studio;Stardew Valley;0.5;Simulacao;24.99;0;Fazenda, amizades e exploracao;
+J;9;Jogavel;studio;Hollow Knight;9;Plataforma;46.99;10;Aventura sombria em um reino subterraneo;
+J;10;Jogavel;studio;Forza Horizon 5;110;Corrida;249.9;10;Corrida em mundo aberto no Mexico;
+J;11;Midia;studio;Making Of dos Jogos;4;Documentario;15;0;Bastidores do desenvolvimento de jogos;
