@@ -200,18 +200,19 @@ std::string ExecutorLote::adicionarSaldo(const Args& a) {
     return "saldo de " + a[1] + " = " + formatarValor(jogador->getSaldo());
 }
 
-// CADASTRAR_JOGO dev tipo nome armazenamentoGB genero preco faixaEtaria
+// CADASTRAR_JOGO dev MIDIA nome armazenamentoGB genero preco faixaEtaria
 std::string ExecutorLote::cadastrarJogo(const Args& a) {
-    exigirArgs(a, 7, "CADASTRAR_JOGO dev JOGAVEL|MIDIA nome armazenamentoGB genero preco faixaEtaria");
+    exigirArgs(a, 7, "CADASTRAR_JOGO dev MIDIA nome armazenamentoGB genero preco faixaEtaria");
     Desenvolvedor* dev = buscarDesenvolvedor(a[1]);
     std::string tipo = maiusculas(a[2]);
-    if (tipo != "JOGAVEL" && tipo != "MIDIA") {
-        throw std::invalid_argument("Tipo de jogo invalido: use JOGAVEL ou MIDIA.");
+    if (tipo != "MIDIA") {
+        throw std::invalid_argument("Desenvolvedores so podem cadastrar jogos como MIDIA (nao jogavel).");
     }
-    Item* jogo = _repositorio.cadastrarJogo(_loja, dev, tipo == "JOGAVEL", comEspacos(a[3]),
+    Item* jogo = _repositorio.cadastrarJogo(_loja, dev, comEspacos(a[3]),
                                             lerDouble(a[4], "armazenamento"), comEspacos(a[5]),
                                             lerDouble(a[6], "preco"), lerInt(a[7], "faixa etaria"));
-    return "jogo '" + jogo->getNome() + "' cadastrado (id " + std::to_string(jogo->getIdItem()) + ")";
+    return "jogo '" + jogo->getNome() + "' cadastrado como MIDIA nao jogavel (id " +
+           std::to_string(jogo->getIdItem()) + ")";
 }
 
 // COMPRAR username jogo

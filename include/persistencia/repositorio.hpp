@@ -40,9 +40,9 @@ public:
                              std::vector<std::unique_ptr<Emprestimo>>& emprestimos) const;
     bool salvarEmprestimos(const std::vector<std::unique_ptr<Emprestimo>>& emprestimos) const;
 
-    // Cria o jogo, coloca na loja e publica no desenvolvedor.
+    // Cria uma midia nao jogavel, coloca na loja e publica no desenvolvedor.
     // Lanca invalid_argument para dados invalidos ou texto com ponto e virgula
-    Item* cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, const std::string& nome,
+    Item* cadastrarJogo(Loja& loja, Desenvolvedor* dev, const std::string& nome,
                         double armazenamento, const std::string& genero, double preco, int faixaEtaria,
                         const std::string& descricao = "", const std::string& imagem = "");
 };
