@@ -200,7 +200,7 @@ bool Repositorio::salvarEmprestimos(const std::vector<std::unique_ptr<Emprestimo
     return gravar(_pasta, "emprestimos.txt", saida.str());
 }
 
-Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, const std::string& nome,
+Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, const std::string& nome,
                                  double armazenamento, const std::string& genero, double preco, int faixaEtaria,
                                  const std::string& descricao, const std::string& imagem) {
     if (dev == nullptr) {
@@ -209,12 +209,8 @@ Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, bool jogavel, c
     if (temSeparador(nome) || temSeparador(genero) || temSeparador(descricao) || temSeparador(imagem)) {
         throw std::invalid_argument("Os textos nao podem ter ponto e virgula.");
     }
-    std::unique_ptr<Item> jogo;
-    if (jogavel) {
-        jogo = criarJogoJogavel(0, dev, nome, armazenamento, genero, preco, faixaEtaria);
-    } else {
-        jogo = std::make_unique<JogoMidia>(0, dev, nome, armazenamento, genero, preco, faixaEtaria);
-    }
+    std::unique_ptr<Item> jogo = std::make_unique<JogoMidia>(
+        0, dev, nome, armazenamento, genero, preco, faixaEtaria);
     Item* ponteiro = jogo.get();
     _jogos.push_back(std::move(jogo));
     loja.adicionarAoCatalogo(ponteiro);

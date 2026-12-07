@@ -1040,6 +1040,8 @@ void menuPersonalizacao(Usuario& usuario) {
 void menuCadastrarJogo(Desenvolvedor& dev, ContextoMenus& ctx) {
     std::string nome, genero, descricao, imagem;
     double tamanho = 0, preco = 0;
+    std::cout << "Os jogos cadastrados por desenvolvedores sao midias nao jogaveis; "
+                 "nao e possivel enviar executaveis." << std::endl;
     if (!lerLinha("Nome do jogo (0 para cancelar): ", nome) || nome == "0") {
         return;
     }
@@ -1057,9 +1059,11 @@ void menuCadastrarJogo(Desenvolvedor& dev, ContextoMenus& ctx) {
         return;
     }
     try {
-        Item* jogo = ctx.repositorio.cadastrarJogo(ctx.loja, &dev, false, nome, tamanho, genero, preco, faixa,
+
+        Item* jogo = ctx.repositorio.cadastrarJogo(ctx.loja, &dev, nome, tamanho, genero, preco, faixa,
                                                    descricao == "-" ? "" : descricao, imagem == "-" ? "" : imagem);
-        std::cout << "Jogo cadastrado: [" << jogo->getIdItem() << "] " << jogo->getNome() << std::endl;
+        std::cout << "Jogo cadastrado como midia nao jogavel: [" << jogo->getIdItem() << "] "
+                  << jogo->getNome() << std::endl;
     } catch (const std::exception& e) {
         std::cerr << "Erro: " << e.what() << std::endl;
     }
