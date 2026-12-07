@@ -28,20 +28,24 @@ endif
 BUILD_ROOT := build/$(PLATFORM_DIR)
 
 SFML_LOCAL_HEADER := $(wildcard $(SFML_ROOT)/include/SFML/Graphics.hpp)
-SFML_LOCAL_LIBRARY := $(wildcard $(SFML_ROOT)/lib/libsfml-graphics.*)
+SFML_LOCAL_LIBRARY := $(wildcard $(SFML_ROOT)/lib/libsfml-graphics.*) $(wildcard $(SFML_ROOT)/lib64/libsfml-graphics.*)
 
 ifeq ($(and $(SFML_LOCAL_HEADER),$(SFML_LOCAL_LIBRARY)),)
 SFML_ROOT := $(BUILD_ROOT)/_deps/sfml-install
 SFML_SOURCE_DIR := build/_deps/SFML
 SFML_BUILD_DIR := $(BUILD_ROOT)/_deps/sfml-build
-SFML_CONFIG := $(SFML_ROOT)/lib/cmake/SFML/SFMLConfig.cmake
-SFML_DEPENDENCY := $(SFML_CONFIG)
+SFML_CONFIG = $(SFML_ROOT)/$(SFML_LIBDIR)/cmake/SFML/SFMLConfig.cmake
+SFML_DEPENDENCY = $(SFML_CONFIG)
 else
 SFML_DEPENDENCY :=
 endif
 
+# Pasta das bibliotecas: o CMake usa "lib64" em varias distros (Arch, Fedora...) e "lib" no Debian/Windows.
+# Usa lib64 se for onde a SFML ja esta instalada; senao "lib" (builds novos sao forcados para "lib" abaixo).
+SFML_LIBDIR := $(if $(wildcard $(SFML_ROOT)/lib64/libsfml-graphics.*),lib64,lib)
+
 SFML_CXXFLAGS := -I$(SFML_ROOT)/include
-SFML_LIBS := -L$(SFML_ROOT)/lib -lsfml-graphics -lsfml-window -lsfml-system \
+SFML_LIBS := -L$(SFML_ROOT)/$(SFML_LIBDIR) -lsfml-graphics -lsfml-window -lsfml-system \
              $(SFML_PLATFORM_LIBS)
 
 INCLUDES := -Iinclude -Iinclude/item -Iinclude/loja -Iinclude/social \
@@ -56,7 +60,7 @@ RUNTIME_PATH := set "PATH=$(subst /,\,$(abspath $(SFML_ROOT)/bin));%PATH%" &&
 RUN_COMMAND := .\$(TARGET)
 HEADLESS_COMMAND := .\$(TARGET) exemplos\entrada_exemplo.txt saida.txt
 else
-RUNTIME_PATH := LD_LIBRARY_PATH="$(abspath $(SFML_ROOT)/lib):$${LD_LIBRARY_PATH}"
+RUNTIME_PATH := LD_LIBRARY_PATH="$(abspath $(SFML_ROOT)/$(SFML_LIBDIR)):$${LD_LIBRARY_PATH}"
 RUN_COMMAND := ./$(TARGET)
 HEADLESS_COMMAND := ./$(TARGET) exemplos/entrada_exemplo.txt saida.txt
 endif
@@ -77,7 +81,7 @@ else
 		$(GIT) clone --depth 1 --branch $(SFML_VERSION) $(SFML_REPOSITORY) "$(SFML_SOURCE_DIR)"; \
 	fi
 endif
-	$(CMAKE) -S "$(SFML_SOURCE_DIR)" -B "$(SFML_BUILD_DIR)" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$(abspath $(SFML_ROOT))" -DBUILD_SHARED_LIBS=ON -DSFML_BUILD_AUDIO=OFF -DSFML_BUILD_NETWORK=OFF -DSFML_BUILD_EXAMPLES=OFF -DSFML_BUILD_TEST_SUITE=OFF
+	$(CMAKE) -S "$(SFML_SOURCE_DIR)" -B "$(SFML_BUILD_DIR)" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$(abspath $(SFML_ROOT))" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DSFML_BUILD_AUDIO=OFF -DSFML_BUILD_NETWORK=OFF -DSFML_BUILD_EXAMPLES=OFF -DSFML_BUILD_TEST_SUITE=OFF
 	$(CMAKE) --build "$(SFML_BUILD_DIR)" --target install --config Release --parallel
 endif
 
