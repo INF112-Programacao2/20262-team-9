@@ -17,12 +17,12 @@
 
 namespace {
 
-const sf::Color FUNDO(14, 16, 27);
-const sf::Color PAINEL(25, 29, 45);
-const sf::Color PAINEL_CLARO(36, 42, 63);
-const sf::Color AZUL(105, 119, 255);
+const sf::Color FUNDO(10, 13, 24);
+const sf::Color PAINEL(22, 28, 46);
+const sf::Color PAINEL_CLARO(38, 48, 75);
+const sf::Color AZUL(91, 145, 255);
 const sf::Color TEXTO(239, 241, 250);
-const sf::Color SECUNDARIO(153, 160, 183);
+const sf::Color SECUNDARIO(157, 170, 196);
 
 std::string formatarDinheiro(double valor) {
     std::ostringstream saida;
@@ -106,7 +106,7 @@ void modoGrafico(ContextoMenus& ctx) {
         return;
     }
 
-    enum class Tela { Login, Inicio, Loja, Biblioteca, Recomendacoes, Amigos, Trofeus, Publicados, Perfil };
+    enum class Tela { Login, Inicio, Loja, Biblioteca, Recomendacoes, Amigos, Trofeus, Notificacoes, Carteira, Publicados, Perfil };
     Tela tela = Tela::Login;
     Usuario* usuarioLogado = nullptr;
     Jogador* jogador = nullptr;
@@ -201,6 +201,9 @@ void modoGrafico(ContextoMenus& ctx) {
 
         mouse = sf::Vector2f(sf::Mouse::getPosition(janela));
         janela.clear(FUNDO);
+        sf::RectangleShape faixaSuperior({1280.f, 4.f});
+        faixaSuperior.setFillColor(AZUL);
+        janela.draw(faixaSuperior);
 
         if (tela == Tela::Login) {
             sf::RectangleShape faixa({650.f, 800.f});
@@ -209,26 +212,26 @@ void modoGrafico(ContextoMenus& ctx) {
             janela.draw(faixa);
 
             desenharTexto(janela, fonte, "NEXUS", 24, 90, 64, AZUL);
-            desenharTexto(janela, fonte, "YOUR GAME UNIVERSE.", 34, 90, 170);
-            desenharTexto(janela, fonte, "Everything you play, in one place.", 17, 90, 224, SECUNDARIO);
-            desenharTexto(janela, fonte, modoCadastro ? "CREATE ACCOUNT" : "SIGN IN", 27, 90, 290);
+            desenharTexto(janela, fonte, "SEU UNIVERSO DE JOGOS.", 34, 90, 170);
+            desenharTexto(janela, fonte, "Tudo o que voce joga, em um so lugar.", 17, 90, 224, SECUNDARIO);
+            desenharTexto(janela, fonte, modoCadastro ? "CRIAR CONTA" : "ENTRAR", 27, 90, 290);
 
             if (modoCadastro) {
-                campo(janela, fonte, "DISPLAY NAME", nomeCadastro, 90, 340, campoCadastro == 0);
-                campo(janela, fonte, "USERNAME", username, 90, 430, campoCadastro == 1);
-                campo(janela, fonte, "PASSWORD  (TAB TO SWITCH)", std::string(senha.size(), '*'), 90, 520, campoCadastro == 2);
-                desenharTexto(janela, fonte, cadastroDesenvolvedor ? "ACCOUNT TYPE: DEVELOPER" : "ACCOUNT TYPE: PLAYER", 13, 90, 600, SECUNDARIO);
-                if (botao(janela, fonte, cadastroDesenvolvedor ? "SET AS PLAYER" : "SET AS DEVELOPER", {{90.f, 625.f}, {190.f, 48.f}}, mouse, clicado)) {
+                campo(janela, fonte, "NOME DE EXIBICAO", nomeCadastro, 90, 340, campoCadastro == 0);
+                campo(janela, fonte, "NOME DE USUARIO", username, 90, 430, campoCadastro == 1);
+                campo(janela, fonte, "SENHA  (TAB PARA ALTERNAR)", std::string(senha.size(), '*'), 90, 520, campoCadastro == 2);
+                desenharTexto(janela, fonte, cadastroDesenvolvedor ? "TIPO DE CONTA: DESENVOLVEDOR" : "TIPO DE CONTA: JOGADOR", 13, 90, 600, SECUNDARIO);
+                if (botao(janela, fonte, cadastroDesenvolvedor ? "TIPO: JOGADOR" : "TIPO: DESENVOLVEDOR", {{90.f, 625.f}, {190.f, 48.f}}, mouse, clicado)) {
                     cadastroDesenvolvedor = !cadastroDesenvolvedor;
                 }
-                if (botao(janela, fonte, "CREATE", {{290.f, 625.f}, {190.f, 48.f}}, mouse, clicado, true)) {
+                if (botao(janela, fonte, "CADASTRAR", {{290.f, 625.f}, {190.f, 48.f}}, mouse, clicado, true)) {
                     if (nomeCadastro.empty() || username.empty() || senha.empty()) {
-                        aviso = "Fill in all fields.";
+                        aviso = "Preencha todos os campos.";
                     } else {
                         bool existe = false;
                         for (const auto& conta : ctx.usuarios)
                             if (conta->getUsername() == username) existe = true;
-                        if (existe) aviso = "This username is already in use.";
+                        if (existe) aviso = "Este nome de usuario ja esta em uso.";
                         else {
                             if (cadastroDesenvolvedor)
                                 ctx.usuarios.push_back(std::make_unique<Desenvolvedor>(nomeCadastro, username, senha));
@@ -239,19 +242,19 @@ void modoGrafico(ContextoMenus& ctx) {
                             usuarioLogado->login(senha);
                             ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
                             tela = Tela::Inicio;
-                            aviso = "Account created successfully.";
+                            aviso = "Conta criada com sucesso.";
                             modoCadastro = false;
                         }
                     }
                 }
-                if (botao(janela, fonte, "BACK TO LOGIN", {{90.f, 690.f}, {390.f, 40.f}}, mouse, clicado)) {
+                if (botao(janela, fonte, "VOLTAR AO LOGIN", {{90.f, 690.f}, {390.f, 40.f}}, mouse, clicado)) {
                     modoCadastro = false;
                     nomeCadastro.clear(); username.clear(); senha.clear();
                 }
             } else {
-                campo(janela, fonte, "USERNAME", username, 90, 410, !campoSenha);
-                campo(janela, fonte, "PASSWORD  (TAB TO SWITCH)", std::string(senha.size(), '*'), 90, 510, campoSenha);
-                if (botao(janela, fonte, "SIGN IN", {{90.f, 625.f}, {190.f, 54.f}}, mouse, clicado, true)) {
+                campo(janela, fonte, "NOME DE USUARIO", username, 90, 410, !campoSenha);
+                campo(janela, fonte, "SENHA  (TAB PARA ALTERNAR)", std::string(senha.size(), '*'), 90, 510, campoSenha);
+                if (botao(janela, fonte, "ENTRAR", {{90.f, 625.f}, {190.f, 54.f}}, mouse, clicado, true)) {
                     usuarioLogado = nullptr;
                     for (const auto& conta : ctx.usuarios) {
                         if (conta->getUsername() == username && conta->login(senha)) {
@@ -262,17 +265,17 @@ void modoGrafico(ContextoMenus& ctx) {
                     if (usuarioLogado) {
                         jogador = dynamic_cast<Jogador*>(usuarioLogado);
                         tela = Tela::Inicio;
-                        aviso = "Welcome, " + usuarioLogado->getNome();
-                    } else aviso = "Invalid username or password.";
+                        aviso = "Bem-vindo, " + usuarioLogado->getNome();
+                    } else aviso = "Nome de usuario ou senha incorretos.";
                 }
-                if (botao(janela, fonte, "CREATE ACCOUNT", {{290.f, 625.f}, {190.f, 54.f}}, mouse, clicado)) {
+                if (botao(janela, fonte, "CRIAR CONTA", {{290.f, 625.f}, {190.f, 54.f}}, mouse, clicado)) {
                     modoCadastro = true;
                     campoCadastro = 0;
                     campoSenha = false;
                 }
             }
             desenharTexto(janela, fonte, aviso, 13, 90, 744,
-                aviso.find("Invalid") != std::string::npos ? sf::Color(255, 130, 130) : SECUNDARIO);
+                aviso.find("incorretos") != std::string::npos ? sf::Color(255, 130, 130) : SECUNDARIO);
 
             sf::CircleShape circulo(170.f);
             circulo.setPosition({825.f, 220.f});
@@ -280,8 +283,8 @@ void modoGrafico(ContextoMenus& ctx) {
             circulo.setOutlineThickness(2.f);
             circulo.setOutlineColor(sf::Color(74, 88, 155));
             janela.draw(circulo);
-            desenharTexto(janela, fonte, "PLAY", 52, 905, 345, TEXTO);
-            desenharTexto(janela, fonte, "DISCOVER  /  PLAY  /  CONNECT", 14, 820, 610, SECUNDARIO);
+            desenharTexto(janela, fonte, "JOGAR", 52, 905, 345, TEXTO);
+            desenharTexto(janela, fonte, "DESCUBRA  /  JOGUE  /  CONECTE-SE", 14, 820, 610, SECUNDARIO);
 
         } else {
             // Barra lateral
@@ -289,7 +292,7 @@ void modoGrafico(ContextoMenus& ctx) {
             lateral.setFillColor(sf::Color(19, 22, 35));
             janela.draw(lateral);
             desenharTexto(janela, fonte, "NEXUS", 25, 28, 35, AZUL);
-            desenharTexto(janela, fonte, "GAME CONSOLE", 10, 30, 68, SECUNDARIO);
+            desenharTexto(janela, fonte, "CENTRAL DE JOGOS", 10, 30, 68, SECUNDARIO);
 
             std::vector<std::pair<std::string, Tela>> opcoes;
             opcoes.push_back({"Inicio", Tela::Inicio});
@@ -299,6 +302,8 @@ void modoGrafico(ContextoMenus& ctx) {
                 opcoes.push_back({"Recomendacoes", Tela::Recomendacoes});
                 opcoes.push_back({"Amigos", Tela::Amigos});
                 opcoes.push_back({"Trofeus", Tela::Trofeus});
+                opcoes.push_back({"Notificacoes", Tela::Notificacoes});
+                opcoes.push_back({"Carteira", Tela::Carteira});
             } else {
                 opcoes.push_back({"Meus jogos", Tela::Publicados});
             }
@@ -330,6 +335,8 @@ void modoGrafico(ContextoMenus& ctx) {
                 tela == Tela::Recomendacoes ? "Escolhas para voce" :
                 tela == Tela::Amigos ? "Comunidade" :
                 tela == Tela::Trofeus ? "Suas conquistas" :
+                tela == Tela::Notificacoes ? "Central de notificacoes" :
+                tela == Tela::Carteira ? "Sua carteira digital" :
                 tela == Tela::Publicados ? "Seus jogos publicados" : "Seu perfil",
                 30, 280, 45);
             sf::RectangleShape linhaTitulo({930.f, 2.f});
@@ -473,6 +480,57 @@ void modoGrafico(ContextoMenus& ctx) {
                     desenharTexto(janela, fonte, trofeu.getDescricao(), 12, 355, yTrofeu + 43.f, SECUNDARIO);
                     yTrofeu += 94.f;
                 }
+            } else if (tela == Tela::Notificacoes && jogador) {
+                auto& notificacoes = jogador->getNotificacoes();
+                std::size_t naoLidas = 0;
+                for (const auto& n : notificacoes) if (!n.isLida()) ++naoLidas;
+                desenharTexto(janela, fonte, "VOCE TEM " + std::to_string(naoLidas) + " NOTIFICACAO(ES) NAO LIDA(S)", 13, 285, 112, SECUNDARIO);
+                if (botao(janela, fonte, "MARCAR TODAS COMO LIDAS", {{850.f, 105.f}, {300.f, 38.f}}, mouse, clicado, true)) {
+                    for (auto& n : notificacoes) n.marcarComoLida();
+                    ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                    aviso = "Todas as notificacoes foram marcadas como lidas.";
+                }
+                float yNotif = 160.f;
+                for (auto& n : notificacoes) {
+                    sf::RectangleShape linha({865.f, 62.f});
+                    linha.setPosition({285.f, yNotif});
+                    linha.setFillColor(n.isLida() ? PAINEL : sf::Color(39, 47, 75));
+                    linha.setOutlineThickness(1.f);
+                    linha.setOutlineColor(n.isLida() ? sf::Color(51, 58, 82) : AZUL);
+                    janela.draw(linha);
+                    desenharTexto(janela, fonte, n.getMensagem(), 14, 305.f, yNotif + 12.f, n.isLida() ? SECUNDARIO : TEXTO);
+                    desenharTexto(janela, fonte, n.isLida() ? "LIDA" : "NAO LIDA", 10, 305.f, yNotif + 39.f, n.isLida() ? SECUNDARIO : AZUL);
+                    if (!n.isLida() && botao(janela, fonte, "Marcar como lida", {{970.f, yNotif + 14.f}, {160.f, 34.f}}, mouse, clicado)) {
+                        n.marcarComoLida();
+                        ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                        aviso = "Notificacao marcada como lida.";
+                    }
+                    yNotif += 74.f;
+                    if (yNotif > 700.f) break;
+                }
+                if (notificacoes.empty()) desenharTexto(janela, fonte, "Sua caixa de notificacoes esta vazia.", 17, 285.f, 165.f, SECUNDARIO);
+            } else if (tela == Tela::Carteira && jogador) {
+                sf::RectangleShape painelSaldo({865.f, 170.f});
+                painelSaldo.setPosition({285.f, 135.f});
+                painelSaldo.setFillColor(PAINEL);
+                painelSaldo.setOutlineThickness(1.f);
+                painelSaldo.setOutlineColor(sf::Color(59, 72, 112));
+                janela.draw(painelSaldo);
+                desenharTexto(janela, fonte, "SALDO DISPONIVEL", 13, 315.f, 165.f, SECUNDARIO);
+                desenharTexto(janela, fonte, "R$ " + formatarDinheiro(jogador->getSaldo()), 38, 315.f, 200.f, AZUL);
+                desenharTexto(janela, fonte, "ADICIONAR CREDITOS", 14, 285.f, 345.f, SECUNDARIO);
+                desenharTexto(janela, fonte, "Escolha um valor para adicionar a sua carteira:", 13, 285.f, 375.f, SECUNDARIO);
+                const int valores[] = {25, 50, 100, 200};
+                for (int i = 0; i < 4; ++i) {
+                    const float x = 285.f + static_cast<float>(i) * 145.f;
+                    if (botao(janela, fonte, "+ R$ " + std::to_string(valores[i]), {{x, 420.f}, {130.f, 52.f}}, mouse, clicado, i == 1)) {
+                        jogador->addSaldo(static_cast<double>(valores[i]));
+                        ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                        aviso = "R$ " + formatarDinheiro(valores[i]) + " adicionados a carteira.";
+                    }
+                }
+                desenharTexto(janela, fonte, "Esta e uma simulacao de carteira para o projeto. Nenhuma cobranca real e realizada.", 12, 285.f, 510.f, SECUNDARIO);
+                desenharTexto(janela, fonte, "Historico de compras e pagamentos reais nao esta habilitado.", 11, 285.f, 540.f, SECUNDARIO);
             } else if (tela == Tela::Publicados && !jogador) {
                 if (auto* dev = dynamic_cast<Desenvolvedor*>(usuarioLogado)) {
                     const auto& publicados = dev->getJogosPublicados();
@@ -510,7 +568,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 desenharTexto(janela, fonte, "@" + usuarioLogado->getUsername(), 16, 320, 215, SECUNDARIO);
                 desenharTexto(janela, fonte, jogador ? "Perfil de jogador" : "Perfil de desenvolvedor", 14, 320, 270, AZUL);
                 if (jogador) {
-                    desenharTexto(janela, fonte, "Balance: R$ " + formatarDinheiro(jogador->getSaldo()), 17, 320, 315);
+                    desenharTexto(janela, fonte, "Saldo: R$ " + formatarDinheiro(jogador->getSaldo()), 17, 320, 315);
                     const auto& biblioteca = jogador->getBiblioteca();
                     const float usados = static_cast<float>(biblioteca.getEspacoUsado());
                     const float livres = static_cast<float>(biblioteca.getEspacoLivre());
@@ -551,7 +609,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 desenharTexto(janela, fonte, jogoSelecionado->getDescricao().empty() ? "Descricao nao cadastrada." : jogoSelecionado->getDescricao(), 15, 405, 250, SECUNDARIO);
                 desenharTexto(janela, fonte, "Genero: " + jogoSelecionado->getGenero(), 15, 405, 315);
                 desenharTexto(janela, fonte, "Tamanho: " + std::to_string(jogoSelecionado->getArmazenamento()) + " GB", 15, 405, 345);
-                desenharTexto(janela, fonte, "Price: R$ " + formatarDinheiro(jogoSelecionado->getPreco()), 17, 405, 390, AZUL);
+                desenharTexto(janela, fonte, "Preco: R$ " + formatarDinheiro(jogoSelecionado->getPreco()), 17, 405, 390, AZUL);
                 desenharTexto(janela, fonte, "Avaliacoes: " + std::to_string(jogoSelecionado->getAvaliacoes().size()) +
                     "  |  Media: " + formatarDinheiro(jogoSelecionado->calcularMedia()), 13, 405, 425, SECUNDARIO);
                 if (jogador && !jogador->getBiblioteca().possui(jogoSelecionado)) {
@@ -577,15 +635,24 @@ void modoGrafico(ContextoMenus& ctx) {
                 }
                 if (jogador && jogador->getBiblioteca().possui(jogoSelecionado)) {
                     bool jaAvaliou = false;
+                    int notaJaDada = 0;
                     for (const Avaliacao* avaliacao : jogoSelecionado->getAvaliacoes()) {
-                        if (avaliacao && avaliacao->getAutor() == jogador) jaAvaliou = true;
+                        if (avaliacao && avaliacao->getAutor() == jogador) {
+                            jaAvaliou = true;
+                            notaJaDada = avaliacao->getNota();
+                        }
                     }
                     if (!modoAvaliacao && !jaAvaliou && botao(janela, fonte, "Avaliar jogo", {{405.f, 535.f}, {160.f, 42.f}}, mouse, clicado)) {
                         modoAvaliacao = true;
                         notaAvaliacao = 5;
                         comentarioAvaliacao.clear();
                     }
-                    if (jaAvaliou) desenharTexto(janela, fonte, "Voce ja avaliou este jogo.", 12, 405, 545, AZUL);
+                    if (jaAvaliou) {
+                        desenharTexto(janela, fonte, "Sua avaliacao: " + std::to_string(notaJaDada) + "/5", 14, 405, 545, AZUL);
+                        std::string estrelasDadas;
+                        for (int n = 1; n <= 5; ++n) estrelasDadas += (n <= notaJaDada ? "[*] " : "[ ] ");
+                        desenharTexto(janela, fonte, estrelasDadas, 15, 405, 568, AZUL);
+                    }
                 }
                 if (botao(janela, fonte, "Fechar", {{850.f, 570.f}, {120.f, 42.f}}, mouse, clicado)) {
                     mostrarDetalhe = false;
@@ -599,10 +666,13 @@ void modoGrafico(ContextoMenus& ctx) {
                     painelAvaliacao.setOutlineColor(AZUL);
                     janela.draw(painelAvaliacao);
                     desenharTexto(janela, fonte, "AVALIE SUA EXPERIENCIA", 17, 420, 360, TEXTO);
-                    desenharTexto(janela, fonte, "Escolha uma nota de 1 a 5 usando o teclado", 12, 420, 393, SECUNDARIO);
-                    std::string estrelas;
-                    for (int n = 1; n <= 5; ++n) estrelas += (n <= notaAvaliacao ? "[X] " : "[ ] ");
-                    desenharTexto(janela, fonte, estrelas, 20, 420, 420, AZUL);
+                    desenharTexto(janela, fonte, "Escolha sua nota clicando ou usando as teclas de 1 a 5", 12, 420, 393, SECUNDARIO);
+                    for (int n = 1; n <= 5; ++n) {
+                        const float xNota = 420.f + static_cast<float>(n - 1) * 58.f;
+                        if (botao(janela, fonte, std::to_string(n), {{xNota, 410.f}, {48.f, 38.f}}, mouse, clicado, notaAvaliacao == n))
+                            notaAvaliacao = n;
+                    }
+                    desenharTexto(janela, fonte, "Nota selecionada: " + std::to_string(notaAvaliacao) + " de 5", 14, 730, 418, AZUL);
                     desenharTexto(janela, fonte, "Comentario (max. 120 caracteres):", 12, 420, 458, SECUNDARIO);
                     sf::RectangleShape caixaComentario({625.f, 42.f});
                     caixaComentario.setPosition({420.f, 480.f});
@@ -613,11 +683,24 @@ void modoGrafico(ContextoMenus& ctx) {
                     desenharTexto(janela, fonte, comentarioAvaliacao.empty() ? "Digite seu comentario..." : comentarioAvaliacao, 13, 432, 492, comentarioAvaliacao.empty() ? SECUNDARIO : TEXTO);
                     if (botao(janela, fonte, "PUBLICAR AVALIACAO", {{420.f, 535.f}, {220.f, 38.f}}, mouse, clicado, true)) {
                         if (comentarioAvaliacao.empty()) aviso = "Escreva um comentario antes de publicar.";
-                        else {
-                            jogoSelecionado->adicionarAvaliacao(new Avaliacao(notaAvaliacao, comentarioAvaliacao, jogador));
-                            ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
-                            aviso = "Avaliacao publicada com sucesso.";
-                            modoAvaliacao = false;
+                        else if (!jogador || !jogador->getBiblioteca().possui(jogoSelecionado)) {
+                            aviso = "Voce precisa possuir o jogo para avaliar.";
+                        } else {
+                            bool jaExiste = false;
+                            for (const Avaliacao* existente : jogoSelecionado->getAvaliacoes()) {
+                                if (existente && existente->getAutor() == jogador) jaExiste = true;
+                            }
+                            if (jaExiste) {
+                                aviso = "Voce ja avaliou este jogo.";
+                            } else {
+                                jogoSelecionado->adicionarAvaliacao(new Avaliacao(notaAvaliacao, comentarioAvaliacao, jogador));
+                                if (ctx.repositorio.salvar(ctx.usuarios, ctx.loja)) {
+                                    aviso = "Avaliacao salva! Nota: " + std::to_string(notaAvaliacao) + "/5.";
+                                    modoAvaliacao = false;
+                                } else {
+                                    aviso = "Avaliacao adicionada, mas houve falha ao salvar. Verifique arquivosInformacoes.";
+                                }
+                            }
                         }
                     }
                     if (botao(janela, fonte, "CANCELAR", {{665.f, 535.f}, {130.f, 38.f}}, mouse, clicado)) modoAvaliacao = false;
@@ -627,6 +710,6 @@ void modoGrafico(ContextoMenus& ctx) {
         janela.display();
     }
     if (usuarioLogado) usuarioLogado->logout();
-    if (!ctx.repositorio.salvar(ctx.usuarios, ctx.loja))
+    if (!ctx.repositorio.salvar(ctx.usuarios, ctx.loja) || !ctx.repositorio.salvarEmprestimos(ctx.emprestimos))
         std::cerr << "Aviso: nao foi possivel salvar todos os dados.\n";
 }
