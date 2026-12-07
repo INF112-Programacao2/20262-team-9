@@ -1,0 +1,7 @@
+# S;username;saldo
+# G;username;genero
+# F;username;amigo
+# T;username;nome;descricao;objetivo
+# B;username;idJogo;instalado(0/1)
+# P;username;fonte;cor;sons;fundo (tema, jogador ou desenvolvedor)
+# N;username;notificacoes(0/1)
