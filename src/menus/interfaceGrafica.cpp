@@ -9,10 +9,15 @@
 #include <ctime>
 #include "../../include/social/emprestimo.hpp"
 #include <set>
+#include <array>
+#include <map>
+#include "../../include/usuario/tema.hpp"
 
 #include <SFML/Graphics.hpp>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <iomanip>
 #include <sstream>
@@ -23,12 +28,81 @@
 
 namespace {
 
-const sf::Color FUNDO(10, 13, 24);
-const sf::Color PAINEL(22, 28, 46);
-const sf::Color PAINEL_CLARO(38, 48, 75);
-const sf::Color AZUL(91, 145, 255);
-const sf::Color TEXTO(239, 241, 250);
-const sf::Color SECUNDARIO(157, 170, 196);
+// Cores atuais da interface. Mudam quando o usuario escolhe outra cor de destaque ou de fundo
+// (ver aplicarPaleta); AZUL e a cor de destaque, qualquer que seja o nome dela.
+sf::Color FUNDO(10, 13, 24);
+sf::Color PAINEL(22, 28, 46);
+sf::Color PAINEL_CLARO(38, 48, 75);
+sf::Color LATERAL(19, 22, 35);
+sf::Color BORDA(57, 64, 87);
+sf::Color BORDA_FORTE(59, 72, 112);
+sf::Color MODAL(29, 34, 53);
+sf::Color AZUL(91, 145, 255);
+sf::Color AZUL_TEXTO(91, 145, 255); // destaque usado como cor de texto (garante contraste com o painel)
+sf::Color AZUL_HOVER(126, 160, 255);
+sf::Color DESTAQUE_2(73, 190, 181);
+sf::Color TEXTO(239, 241, 250);
+sf::Color SECUNDARIO(157, 170, 196);
+sf::Color TEXTO_DESTAQUE(255, 255, 255);
+sf::Color ERRO(255, 130, 130);
+
+// Fonte usada quando a fonte escolhida nao tem um caractere (acentos, pontuacao...)
+const sf::Font* fonteReserva = nullptr;
+
+sf::Color paraCor(const std::array<int, 3>& c) {
+    return sf::Color(static_cast<std::uint8_t>(c[0]), static_cast<std::uint8_t>(c[1]), static_cast<std::uint8_t>(c[2]));
+}
+
+sf::Color misturar(sf::Color a, sf::Color b, float t) {
+    auto canal = [t](std::uint8_t x, std::uint8_t y) {
+        return static_cast<std::uint8_t>(x + (y - x) * t);
+    };
+    return sf::Color(canal(a.r, b.r), canal(a.g, b.g), canal(a.b, b.b));
+}
+
+// Luminancia relativa (WCAG), usada para escolher texto claro ou escuro sobre uma cor
+float luminancia(sf::Color c) {
+    auto linear = [](std::uint8_t v) {
+        const float s = v / 255.f;
+        return s <= 0.03928f ? s / 12.92f : std::pow((s + 0.055f) / 1.055f, 2.4f);
+    };
+    return 0.2126f * linear(c.r) + 0.7152f * linear(c.g) + 0.0722f * linear(c.b);
+}
+
+// Cor de texto sobre "fundo": branco (como no visual original) e, so quando o branco ficaria
+// ilegivel (cores claras como dourado, verde e branco), quase preto
+sf::Color textoSobre(sf::Color fundo) {
+    const float lf = luminancia(fundo);
+    const float comBranco = 1.05f / (lf + 0.05f);
+    const float comEscuro = (lf + 0.05f) / (luminancia(sf::Color(20, 24, 36)) + 0.05f);
+    return comEscuro > comBranco * 2.2f ? sf::Color(20, 24, 36) : sf::Color(255, 255, 255);
+}
+
+// Aplica a cor de destaque e a cor de fundo (nomes de Tema) a todas as cores da interface
+void aplicarPaleta(const std::string& corDestaque, const std::string& corFundo) {
+    const Tema::PaletaFundo p = Tema::paletaFundo(corFundo);
+    FUNDO = paraCor(p.fundo);
+    PAINEL = paraCor(p.painel);
+    PAINEL_CLARO = paraCor(p.painelClaro);
+    LATERAL = paraCor(p.lateral);
+    BORDA = paraCor(p.borda);
+    TEXTO = paraCor(p.texto);
+    SECUNDARIO = paraCor(p.secundario);
+    AZUL = paraCor(Tema::rgbCorDetalhe(corDestaque));
+    AZUL_HOVER = misturar(AZUL, sf::Color::White, 0.25f);
+    AZUL_TEXTO = AZUL;
+    for (int passo = 0; passo < 10 && luminancia(AZUL_TEXTO) > 0.0f; ++passo) {
+        const float la = std::max(luminancia(AZUL_TEXTO), luminancia(PAINEL));
+        const float lb = std::min(luminancia(AZUL_TEXTO), luminancia(PAINEL));
+        if ((la + 0.05f) / (lb + 0.05f) >= 3.f) break;
+        AZUL_TEXTO = misturar(AZUL_TEXTO, TEXTO, 0.2f); // afasta do painel, na direcao do texto
+    }
+    DESTAQUE_2 = misturar(AZUL, TEXTO, 0.45f);
+    TEXTO_DESTAQUE = textoSobre(AZUL);
+    MODAL = misturar(PAINEL, PAINEL_CLARO, 0.5f);
+    BORDA_FORTE = misturar(BORDA, AZUL, 0.25f);
+    ERRO = corFundo == "Claro" ? sf::Color(190, 40, 50) : sf::Color(255, 130, 130);
+}
 
 std::string formatarDinheiro(double valor) {
     std::ostringstream saida;
@@ -52,13 +126,58 @@ bool carregarFonte(sf::Font& fonte) {
     return false;
 }
 
+// Procura o arquivo .ttf de uma fonte do tema em assets/fonts/ (ou na pasta atual)
+bool carregarFontePorArquivo(sf::Font& fonte, const std::string& arquivo) {
+    for (const std::string& pasta : {std::string("assets/fonts/"), std::string("")}) {
+        if (fonte.openFromFile(pasta + arquivo)) return true;
+    }
+    return false;
+}
+
+sf::String paraSf(const std::string& texto) {
+    return sf::String::fromUtf8(texto.begin(), texto.end());
+}
+
+// Desenha o texto (ou so mede a largura, se janela == nullptr) e devolve a largura.
+// Os caracteres que a fonte escolhida nao tem saem na fonte reserva, em trechos seguidos.
+float escreverTexto(sf::RenderWindow* janela, const sf::Font& fonte, const sf::String& conteudo,
+                    unsigned tamanho, float x, float y, sf::Color cor) {
+    auto fonteDe = [&](char32_t c) -> const sf::Font& {
+        return (fonteReserva != nullptr && !fonte.hasGlyph(c)) ? *fonteReserva : fonte;
+    };
+    float xAtual = x;
+    const std::size_t n = conteudo.getSize();
+    std::size_t i = 0;
+    while (i < n) {
+        const sf::Font& usada = fonteDe(conteudo[i]);
+        std::size_t j = i + 1;
+        while (j < n && &fonteDe(conteudo[j]) == &usada) ++j;
+        sf::Text trecho(usada, conteudo.substring(i, j - i), tamanho);
+        trecho.setFillColor(cor);
+        trecho.setPosition({xAtual, y});
+        if (janela != nullptr) janela->draw(trecho);
+        const auto& glifos = trecho.getShapedGlyphs(); // avanco = posicao do ultimo glifo + sua largura
+        if (!glifos.empty()) xAtual += glifos.back().position.x + glifos.back().glyph.advance;
+        i = j;
+    }
+    return xAtual - x;
+}
+
 void desenharTexto(sf::RenderWindow& janela, const sf::Font& fonte,
                    const std::string& conteudo, unsigned tamanho,
                    float x, float y, sf::Color cor = TEXTO) {
-    sf::Text texto(fonte, conteudo, tamanho);
-    texto.setFillColor(cor);
-    texto.setPosition({x, y});
-    janela.draw(texto);
+    escreverTexto(&janela, fonte, paraSf(conteudo), tamanho, x, y, cor == AZUL ? AZUL_TEXTO : cor);
+}
+
+// Texto centralizado dentro de uma area
+void rotuloCentral(sf::RenderWindow& janela, const sf::Font& fonte, const std::string& texto,
+                   sf::FloatRect area, unsigned tamanho, sf::Color cor) {
+    const sf::String conteudo = paraSf(texto);
+    const float largura = escreverTexto(nullptr, fonte, conteudo, tamanho, 0.f, 0.f, cor);
+    const sf::FloatRect amostra = sf::Text(fonte, "Ag", tamanho).getLocalBounds();
+    escreverTexto(&janela, fonte, conteudo, tamanho,
+                  area.position.x + (area.size.x - largura) / 2.f,
+                  area.position.y + (area.size.y - amostra.size.y) / 2.f - amostra.position.y, cor);
 }
 
 bool dentro(const sf::FloatRect& area, sf::Vector2f ponto) {
@@ -71,18 +190,12 @@ bool botao(sf::RenderWindow& janela, const sf::Font& fonte,
     const bool hover = dentro(area, mouse);
     sf::RectangleShape forma({area.size.x, area.size.y});
     forma.setPosition(area.position);
-    forma.setFillColor(destaque ? (hover ? sf::Color(126, 138, 255) : AZUL)
+    forma.setFillColor(destaque ? (hover ? AZUL_HOVER : AZUL)
                                 : (hover ? PAINEL_CLARO : PAINEL));
     forma.setOutlineThickness(1.f);
-    forma.setOutlineColor(destaque ? AZUL : sf::Color(57, 64, 87));
+    forma.setOutlineColor(destaque ? AZUL : BORDA);
     janela.draw(forma);
-
-    sf::Text rotulo(fonte, texto, 17);
-    rotulo.setFillColor(TEXTO);
-    const auto limites = rotulo.getLocalBounds();
-    rotulo.setPosition({area.position.x + (area.size.x - limites.size.x) / 2.f,
-                        area.position.y + (area.size.y - limites.size.y) / 2.f - 4.f});
-    janela.draw(rotulo);
+    rotuloCentral(janela, fonte, texto, area, 17, destaque ? TEXTO_DESTAQUE : TEXTO);
     return hover && clicado;
 }
 
@@ -94,7 +207,7 @@ void campo(sf::RenderWindow& janela, const sf::Font& fonte,
     caixa.setPosition({x, y + 24.f});
     caixa.setFillColor(PAINEL);
     caixa.setOutlineThickness(1.5f);
-    caixa.setOutlineColor(selecionado ? AZUL : sf::Color(57, 64, 87));
+    caixa.setOutlineColor(selecionado ? AZUL : BORDA);
     janela.draw(caixa);
     desenharTexto(janela, fonte, valor.empty() ? "Digite aqui..." : valor,
                   17, x + 14.f, y + 36.f, valor.empty() ? SECUNDARIO : TEXTO);
@@ -106,13 +219,30 @@ void modoGrafico(ContextoMenus& ctx) {
     sf::RenderWindow janela(sf::VideoMode({1280u, 800u}), "NEXUS | Game Console");
     janela.setFramerateLimit(60);
 
-    sf::Font fonte;
-    if (!carregarFonte(fonte)) {
+    sf::Font fonteBase; // fonte "Default": tambem serve de reserva para caracteres que as outras nao tem
+    if (!carregarFonte(fonteBase)) {
         std::cerr << "Nao foi encontrada uma fonte. Coloque Inter-Regular.ttf em assets/fonts/.\n";
         return;
     }
+    fonteReserva = &fonteBase;
+    sf::Font fonte = fonteBase; // fonte em uso (muda conforme o tema do usuario logado)
 
-    enum class Tela { Login, Inicio, Loja, Biblioteca, Recomendacoes, Amigos, Trofeus, Notificacoes, Carteira, Publicados, Perfil };
+    // Fontes do tema, carregadas sob demanda (nullptr = arquivo nao encontrado)
+    std::map<std::string, std::unique_ptr<sf::Font>> fontesTema;
+    auto fonteDoTema = [&](const std::string& nome) -> const sf::Font& {
+        if (nome == "Default") return fonteBase;
+        auto it = fontesTema.find(nome);
+        if (it == fontesTema.end()) {
+            auto carregada = std::make_unique<sf::Font>();
+            if (!carregarFontePorArquivo(*carregada, Tema::arquivoFonte(nome))) carregada.reset();
+            it = fontesTema.emplace(nome, std::move(carregada)).first;
+        }
+        return it->second ? *it->second : fonteBase;
+    };
+    // Tema aplicado na janela; o do usuario logado e aplicado a cada quadro, se for diferente
+    std::string fonteAplicada = "Default", corAplicada = "Azul", fundoAplicado = "Escuro";
+
+    enum class Tela { Login, Inicio, Loja, Biblioteca, Recomendacoes, Amigos, Trofeus, Notificacoes, Carteira, Publicados, Perfil, Configuracoes };
     Tela tela = Tela::Login;
     Usuario* usuarioLogado = nullptr;
     Jogador* jogador = nullptr;
@@ -217,6 +347,24 @@ void modoGrafico(ContextoMenus& ctx) {
         }
 
         mouse = janela.mapPixelToCoords(sf::Mouse::getPosition(janela));
+
+        // Aplica o tema do usuario logado (ou o padrao, na tela de login)
+        {
+            const std::string fonteAlvo = usuarioLogado ? usuarioLogado->getTema().getFonte() : "Default";
+            const std::string corAlvo = usuarioLogado ? usuarioLogado->getTema().getCorDetalhe() : "Azul";
+            const std::string fundoAlvo = usuarioLogado ? usuarioLogado->getTema().getCorFundo() : "Escuro";
+            if (fonteAlvo != fonteAplicada) {
+                fonte = fonteDoTema(fonteAlvo);
+                fonteAplicada = fonteAlvo;
+                if (fonteAlvo != "Default" && fontesTema[fonteAlvo] == nullptr)
+                    aviso = "Arquivo da fonte " + fonteAlvo + " nao encontrado em assets/fonts; usando a padrao.";
+            }
+            if (corAlvo != corAplicada || fundoAlvo != fundoAplicado) {
+                aplicarPaleta(corAlvo, fundoAlvo);
+                corAplicada = corAlvo;
+                fundoAplicado = fundoAlvo;
+            }
+        }
         janela.clear(FUNDO);
         // Com a janela de detalhes aberta, o clique vale so para ela
         const bool cliqueModal = mostrarDetalhe && clicado;
@@ -230,7 +378,7 @@ void modoGrafico(ContextoMenus& ctx) {
 
         if (tela == Tela::Login) {
             sf::RectangleShape faixa({650.f, 800.f});
-            faixa.setFillColor(sf::Color(20, 24, 40));
+            faixa.setFillColor(LATERAL);
             faixa.setPosition({630.f, 0.f});
             janela.draw(faixa);
 
@@ -304,13 +452,13 @@ void modoGrafico(ContextoMenus& ctx) {
                 }
             }
             desenharTexto(janela, fonte, aviso, 13, 90, 744,
-                aviso.find("incorretos") != std::string::npos ? sf::Color(255, 130, 130) : SECUNDARIO);
+                aviso.find("incorretos") != std::string::npos ? ERRO : SECUNDARIO);
 
             sf::CircleShape circulo(170.f);
             circulo.setPosition({825.f, 220.f});
-            circulo.setFillColor(sf::Color(34, 42, 75));
+            circulo.setFillColor(PAINEL_CLARO);
             circulo.setOutlineThickness(2.f);
-            circulo.setOutlineColor(sf::Color(74, 88, 155));
+            circulo.setOutlineColor(BORDA_FORTE);
             janela.draw(circulo);
             desenharTexto(janela, fonte, "JOGAR", 52, 905, 345, TEXTO);
             desenharTexto(janela, fonte, "DESCUBRA  /  JOGUE  /  CONECTE-SE", 14, 820, 610, SECUNDARIO);
@@ -318,7 +466,7 @@ void modoGrafico(ContextoMenus& ctx) {
         } else {
             // Barra lateral
             sf::RectangleShape lateral({235.f, 800.f});
-            lateral.setFillColor(sf::Color(19, 22, 35));
+            lateral.setFillColor(LATERAL);
             janela.draw(lateral);
             desenharTexto(janela, fonte, "NEXUS", 25, 28, 35, AZUL);
             desenharTexto(janela, fonte, "CENTRAL DE JOGOS", 10, 30, 68, SECUNDARIO);
@@ -331,21 +479,27 @@ void modoGrafico(ContextoMenus& ctx) {
                 opcoes.push_back({"Recomendacoes", Tela::Recomendacoes});
                 opcoes.push_back({"Amigos", Tela::Amigos});
                 opcoes.push_back({"Trofeus", Tela::Trofeus});
-                opcoes.push_back({"Notificacoes", Tela::Notificacoes});
+                std::size_t naoLidasMenu = 0;
+                if (jogador->getConfig().getNotificacoes())
+                    for (const auto& n : jogador->getNotificacoes()) if (!n.isLida()) ++naoLidasMenu;
+                opcoes.push_back({naoLidasMenu > 0 ? "Notificacoes (" + std::to_string(naoLidasMenu) + ")" : "Notificacoes",
+                                  Tela::Notificacoes});
                 opcoes.push_back({"Carteira", Tela::Carteira});
             } else {
                 opcoes.push_back({"Meus jogos", Tela::Publicados});
             }
             opcoes.push_back({"Meu perfil", Tela::Perfil});
+            opcoes.push_back({"Configuracoes", Tela::Configuracoes});
+            const float passo = opcoes.size() > 9 ? 52.f : 60.f; // com 10 itens, comprime para caber
             float y = 145.f;
             for (const auto& opcao : opcoes) {
                 const bool ativo = tela == opcao.second;
-                sf::FloatRect area({18.f, y}, {199.f, 48.f});
+                sf::FloatRect area({18.f, y}, {199.f, passo - 12.f});
                 if (botao(janela, fonte, opcao.first, area, mouse, clicado, ativo)) {
                     tela = opcao.second;
                     mostrarDetalhe = false;
                 }
-                y += 60.f;
+                y += passo;
             }
             desenharTexto(janela, fonte, usuarioLogado->getNome(), 14, 28, 710);
             desenharTexto(janela, fonte, "@" + usuarioLogado->getUsername(), 11, 28, 735, SECUNDARIO);
@@ -356,7 +510,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 jogador = nullptr;
                 username.clear(); senha.clear(); tela = Tela::Login;
                 jogoSelecionado = nullptr; mostrarDetalhe = false; modoAvaliacao = false;
-                busca.clear(); aviso.clear(); clicado = false; formulario = false;
+                busca.clear(); aviso.clear(); clicado = false; formulario = false; campoSenha = false;
                 janela.display();
                 continue;
             }
@@ -370,11 +524,12 @@ void modoGrafico(ContextoMenus& ctx) {
                 tela == Tela::Trofeus ? "Suas conquistas" :
                 tela == Tela::Notificacoes ? "Central de notificacoes" :
                 tela == Tela::Carteira ? "Sua carteira digital" :
-                tela == Tela::Publicados ? "Seus jogos publicados" : "Seu perfil",
+                tela == Tela::Publicados ? "Seus jogos publicados" :
+                tela == Tela::Configuracoes ? "Personalizacao e configuracoes" : "Seu perfil",
                 30, 280, 45);
             sf::RectangleShape linhaTitulo({930.f, 2.f});
             linhaTitulo.setPosition({280.f, 91.f});
-            linhaTitulo.setFillColor(sf::Color(48, 56, 88));
+            linhaTitulo.setFillColor(BORDA);
             janela.draw(linhaTitulo);
             sf::CircleShape brilho(4.f);
             brilho.setPosition({280.f, 87.f});
@@ -400,7 +555,7 @@ void modoGrafico(ContextoMenus& ctx) {
                     buscaBox.setPosition({790.f, 96.f});
                     buscaBox.setFillColor(PAINEL);
                     buscaBox.setOutlineThickness(1.5f);
-                    buscaBox.setOutlineColor(campoBuscaAtivo ? AZUL : sf::Color(57, 64, 87));
+                    buscaBox.setOutlineColor(campoBuscaAtivo ? AZUL : BORDA);
                     janela.draw(buscaBox);
                     desenharTexto(janela, fonte, busca.empty() ? "Buscar jogo pelo nome..." : busca, 14, 805, 108, busca.empty() ? SECUNDARIO : TEXTO);
                     desenharTexto(janela, fonte, "Clique para buscar | ESC para limpar", 10, 805, 141, SECUNDARIO);
@@ -427,15 +582,15 @@ void modoGrafico(ContextoMenus& ctx) {
                     cartao.setPosition({x, yy});
                     cartao.setFillColor(PAINEL);
                     cartao.setOutlineThickness(1.f);
-                    cartao.setOutlineColor(sf::Color(51, 58, 82));
+                    cartao.setOutlineColor(BORDA);
                     janela.draw(cartao);
                     sf::RectangleShape capa({largura - 2.f, 135.f});
                     capa.setPosition({x + 1.f, yy + 1.f});
-                    capa.setFillColor(sf::Color(42 + static_cast<int>(i * 9), 48 + static_cast<int>(i * 5), 82 + static_cast<int>(i * 7)));
+                    capa.setFillColor(misturar(PAINEL_CLARO, AZUL, 0.05f + 0.04f * static_cast<float>(i)));
                     janela.draw(capa);
                     sf::RectangleShape faixa({largura - 2.f, 4.f});
                     faixa.setPosition({x + 1.f, yy + 132.f});
-                    faixa.setFillColor(i % 2 == 0 ? AZUL : sf::Color(73, 190, 181));
+                    faixa.setFillColor(i % 2 == 0 ? AZUL : DESTAQUE_2);
                     janela.draw(faixa);
                     desenharTexto(janela, fonte, item->getNome(), 16, x + 13.f, yy + 150.f);
                     desenharTexto(janela, fonte, item->getGenero(), 12, x + 13.f, yy + 178.f, SECUNDARIO);
@@ -522,7 +677,7 @@ void modoGrafico(ContextoMenus& ctx) {
                         sf::RectangleShape cartao({865.f, 68.f}); cartao.setPosition({285.f, yTrofeu});
                         cartao.setFillColor(PAINEL); janela.draw(cartao);
                         sf::CircleShape medalha(17.f); medalha.setPosition({305.f, yTrofeu + 17.f});
-                        medalha.setFillColor(aberto ? AZUL : sf::Color(70, 74, 90)); janela.draw(medalha);
+                        medalha.setFillColor(aberto ? AZUL : BORDA); janela.draw(medalha);
                         desenharTexto(janela, fonte, trofeu.getNome() + "  (" + item->getNome() + ")", 16, 355, yTrofeu + 10.f, aberto ? TEXTO : SECUNDARIO);
                         desenharTexto(janela, fonte, trofeu.getDescricao(), 12, 355, yTrofeu + 40.f, SECUNDARIO);
                         desenharTexto(janela, fonte, aberto ? "DESBLOQUEADO" : "TRANCADO", 13, 1000, yTrofeu + 25.f, aberto ? AZUL : SECUNDARIO);
@@ -543,9 +698,9 @@ void modoGrafico(ContextoMenus& ctx) {
                 for (auto& n : notificacoes) {
                     sf::RectangleShape linha({865.f, 62.f});
                     linha.setPosition({285.f, yNotif});
-                    linha.setFillColor(n.isLida() ? PAINEL : sf::Color(39, 47, 75));
+                    linha.setFillColor(n.isLida() ? PAINEL : PAINEL_CLARO);
                     linha.setOutlineThickness(1.f);
-                    linha.setOutlineColor(n.isLida() ? sf::Color(51, 58, 82) : AZUL);
+                    linha.setOutlineColor(n.isLida() ? BORDA : AZUL);
                     janela.draw(linha);
                     desenharTexto(janela, fonte, n.getMensagem(), 14, 305.f, yNotif + 12.f, n.isLida() ? SECUNDARIO : TEXTO);
                     desenharTexto(janela, fonte, n.isLida() ? "LIDA" : "NAO LIDA", 10, 305.f, yNotif + 39.f, n.isLida() ? SECUNDARIO : AZUL);
@@ -563,7 +718,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 painelSaldo.setPosition({285.f, 135.f});
                 painelSaldo.setFillColor(PAINEL);
                 painelSaldo.setOutlineThickness(1.f);
-                painelSaldo.setOutlineColor(sf::Color(59, 72, 112));
+                painelSaldo.setOutlineColor(BORDA_FORTE);
                 janela.draw(painelSaldo);
                 desenharTexto(janela, fonte, "SALDO DISPONIVEL", 13, 315.f, 165.f, SECUNDARIO);
                 desenharTexto(janela, fonte, "R$ " + formatarDinheiro(jogador->getSaldo()), 38, 315.f, 200.f, AZUL);
@@ -599,7 +754,7 @@ void modoGrafico(ContextoMenus& ctx) {
                         Item* item = publicados[k];
                         if (!item) continue;
                         sf::RectangleShape linha({900.f, 100.f});
-                        linha.setPosition({285.f, y}); linha.setFillColor(PAINEL); linha.setOutlineThickness(1.f); linha.setOutlineColor(sf::Color(51,58,82)); janela.draw(linha);
+                        linha.setPosition({285.f, y}); linha.setFillColor(PAINEL); linha.setOutlineThickness(1.f); linha.setOutlineColor(BORDA); janela.draw(linha);
                         desenharTexto(janela, fonte, item->getNome(), 17, 305, y + 12.f);
                         desenharTexto(janela, fonte, "R$ " + formatarDinheiro(item->getPreco()), 13, 305, y + 48.f, AZUL);
                         desenharTexto(janela, fonte, formatarDinheiro(item->getArmazenamento()) + " GB", 13, 445, y + 48.f, SECUNDARIO);
@@ -647,6 +802,106 @@ void modoGrafico(ContextoMenus& ctx) {
                         if (botao(janela, fonte, "Cancelar", {{485.f, 660.f}, {190.f, 48.f}}, mouse, clicado)) formulario = false;
                     }
                 }
+            } else if (tela == Tela::Configuracoes) {
+                Tema& tema = usuarioLogado->getTema();
+                bool mudou = false;
+
+                // Fonte: cada botao aparece escrito na propria fonte
+                desenharTexto(janela, fonte, "FONTE", 13, 285, 108, SECUNDARIO);
+                const auto& fontes = Tema::fontesDisponiveis();
+                for (std::size_t i = 0; i < fontes.size(); ++i) {
+                    const float bx = 285.f + static_cast<float>(i % 3) * 310.f;
+                    const float by = 132.f + static_cast<float>(i / 3) * 52.f;
+                    const bool atual = tema.getFonte() == fontes[i];
+                    if (botao(janela, fonteDoTema(fontes[i]), fontes[i], {{bx, by}, {300.f, 44.f}}, mouse, clicado, atual) && !atual) {
+                        tema.mudarFonte(fontes[i]);
+                        mudou = true;
+                    }
+                }
+                desenharTexto(janela, fonteBase, "Fonte atual: " + tema.getFonte(), 12, 285, 238, SECUNDARIO);
+
+                // Cor de destaque
+                desenharTexto(janela, fonte, "COR DE DESTAQUE", 13, 285, 268, SECUNDARIO);
+                const auto& cores = Tema::coresDisponiveis();
+                for (std::size_t i = 0; i < cores.size(); ++i) {
+                    const sf::FloatRect area({285.f + static_cast<float>(i) * 155.f, 292.f}, {145.f, 44.f});
+                    const sf::Color cor = paraCor(Tema::rgbCorDetalhe(cores[i]));
+                    const bool atual = tema.getCorDetalhe() == cores[i];
+                    const bool hover = dentro(area, mouse);
+                    sf::RectangleShape amostra({area.size.x, area.size.y});
+                    amostra.setPosition(area.position);
+                    amostra.setFillColor(hover ? misturar(cor, sf::Color::White, 0.2f) : cor);
+                    amostra.setOutlineThickness(atual ? 3.f : 1.f);
+                    amostra.setOutlineColor(atual ? TEXTO : BORDA);
+                    janela.draw(amostra);
+                    rotuloCentral(janela, fonte, cores[i], area, 16, textoSobre(cor));
+                    if (hover && clicado && !atual) { tema.mudarCor(cores[i]); mudou = true; }
+                }
+
+                // Cor de fundo: mostra uma miniatura da paleta
+                desenharTexto(janela, fonte, "COR DE FUNDO", 13, 285, 356, SECUNDARIO);
+                const auto& fundos = Tema::coresFundoDisponiveis();
+                for (std::size_t i = 0; i < fundos.size(); ++i) {
+                    const sf::FloatRect area({285.f + static_cast<float>(i) * 155.f, 380.f}, {145.f, 64.f});
+                    const Tema::PaletaFundo p = Tema::paletaFundo(fundos[i]);
+                    const bool atual = tema.getCorFundo() == fundos[i];
+                    const bool hover = dentro(area, mouse);
+                    sf::RectangleShape miniatura({area.size.x, area.size.y});
+                    miniatura.setPosition(area.position);
+                    miniatura.setFillColor(paraCor(p.fundo));
+                    miniatura.setOutlineThickness(atual ? 3.f : 1.f);
+                    miniatura.setOutlineColor(atual ? AZUL : (hover ? TEXTO : BORDA));
+                    janela.draw(miniatura);
+                    sf::RectangleShape painelMini({area.size.x - 20.f, 20.f});
+                    painelMini.setPosition({area.position.x + 10.f, area.position.y + 36.f});
+                    painelMini.setFillColor(paraCor(p.painel));
+                    painelMini.setOutlineThickness(1.f);
+                    painelMini.setOutlineColor(paraCor(p.borda));
+                    janela.draw(painelMini);
+                    desenharTexto(janela, fonte, fundos[i], 13, area.position.x + 10.f, area.position.y + 9.f, paraCor(p.texto));
+                    if (hover && clicado && !atual) { tema.mudarCorFundo(fundos[i]); mudou = true; }
+                }
+
+                // Sons de navegacao
+                desenharTexto(janela, fonte, "SONS DE NAVEGACAO", 13, 285, 468, SECUNDARIO);
+                const auto& sons = Tema::audiosDisponiveis();
+                for (std::size_t i = 0; i < sons.size(); ++i) {
+                    const float bx = 285.f + static_cast<float>(i % 4) * 235.f;
+                    const float by = 492.f + static_cast<float>(i / 4) * 50.f;
+                    const bool atual = tema.getAudios() == sons[i];
+                    if (botao(janela, fonte, sons[i], {{bx, by}, {220.f, 40.f}}, mouse, clicado, atual) && !atual) {
+                        tema.mudarEstSons(sons[i]);
+                        mudou = true;
+                    }
+                }
+                desenharTexto(janela, fonte, "O estilo de som fica salvo no seu perfil; a reproducao de audio ainda nao esta habilitada nesta versao.", 11, 285, 594, SECUNDARIO);
+
+                // Notificacoes (so jogador) e restauracao do padrao
+                desenharTexto(janela, fonte, jogador ? "NOTIFICACOES E PADROES" : "PADROES", 13, 285, 624, SECUNDARIO);
+                float xBotao = 285.f;
+                if (jogador) {
+                    const bool ligadas = jogador->getConfig().getNotificacoes();
+                    if (botao(janela, fonte, ligadas ? "Notificacoes: LIGADAS" : "Notificacoes: DESLIGADAS",
+                              {{xBotao, 648.f}, {320.f, 44.f}}, mouse, clicado, ligadas)) {
+                        if (ligadas) jogador->getConfig().desativarNotif();
+                        else jogador->getConfig().ativarNotif();
+                        mudou = true;
+                    }
+                    xBotao += 335.f;
+                }
+                if (botao(janela, fonte, "Restaurar padrao", {{xBotao, 648.f}, {240.f, 44.f}}, mouse, clicado)) {
+                    tema.mudarFonte("Default");
+                    tema.mudarCor("Azul");
+                    tema.mudarCorFundo("Escuro");
+                    tema.mudarEstSons("Padrao");
+                    if (jogador) jogador->getConfig().ativarNotif();
+                    mudou = true;
+                }
+
+                if (mudou) {
+                    ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
+                    aviso = "Personalizacao salva.";
+                }
             } else if (tela == Tela::Perfil) {
                 sf::RectangleShape perfil({650.f, 250.f});
                 perfil.setPosition({285.f, 130.f});
@@ -669,7 +924,7 @@ void modoGrafico(ContextoMenus& ctx) {
                     for (std::size_t i = 0; i < dados.size(); ++i) {
                         float x = 285.f + static_cast<float>(i) * 165.f;
                         sf::RectangleShape bloco({150.f, 90.f}); bloco.setPosition({x, 410.f});
-                        bloco.setFillColor(PAINEL); bloco.setOutlineThickness(1.f); bloco.setOutlineColor(sf::Color(51,58,82)); janela.draw(bloco);
+                        bloco.setFillColor(PAINEL); bloco.setOutlineThickness(1.f); bloco.setOutlineColor(BORDA); janela.draw(bloco);
                         desenharTexto(janela, fonte, dados[i].first, 10, x + 12.f, 425.f, SECUNDARIO);
                         desenharTexto(janela, fonte, dados[i].second, 25, x + 12.f, 450.f, AZUL);
                     }
@@ -698,7 +953,7 @@ void modoGrafico(ContextoMenus& ctx) {
 
             sf::RectangleShape rodape({930.f, 1.f});
             rodape.setPosition({280.f, 765.f});
-            rodape.setFillColor(sf::Color(51, 58, 82));
+            rodape.setFillColor(BORDA);
             janela.draw(rodape);
             if (!aviso.empty()) desenharTexto(janela, fonte, aviso, 11, 285, 773, SECUNDARIO);
 
@@ -706,7 +961,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 clicado = cliqueModal && !modoAvaliacao && extra == 0;
                 sf::RectangleShape fundoModal({760.f, 500.f});
                 fundoModal.setPosition({360.f, 150.f});
-                fundoModal.setFillColor(sf::Color(29, 34, 53));
+                fundoModal.setFillColor(MODAL);
                 fundoModal.setOutlineThickness(2.f);
                 fundoModal.setOutlineColor(AZUL);
                 janela.draw(fundoModal);
@@ -797,7 +1052,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 if (extra != 0) {
                     clicado = cliqueModal;
                     sf::RectangleShape painel({690.f, 420.f}); painel.setPosition({395.f, 180.f});
-                    painel.setFillColor(sf::Color(22, 27, 43)); painel.setOutlineThickness(2.f);
+                    painel.setFillColor(PAINEL); painel.setOutlineThickness(2.f);
                     painel.setOutlineColor(AZUL); janela.draw(painel);
                     float yl = 240.f;
                     if (extra == 1) {
@@ -848,7 +1103,7 @@ void modoGrafico(ContextoMenus& ctx) {
                     clicado = clicado || cliqueModal;
                     sf::RectangleShape painelAvaliacao({690.f, 230.f});
                     painelAvaliacao.setPosition({395.f, 340.f});
-                    painelAvaliacao.setFillColor(sf::Color(22, 27, 43));
+                    painelAvaliacao.setFillColor(PAINEL);
                     painelAvaliacao.setOutlineThickness(2.f);
                     painelAvaliacao.setOutlineColor(AZUL);
                     janela.draw(painelAvaliacao);
@@ -865,7 +1120,7 @@ void modoGrafico(ContextoMenus& ctx) {
                     caixaComentario.setPosition({420.f, 480.f});
                     caixaComentario.setFillColor(PAINEL);
                     caixaComentario.setOutlineThickness(1.f);
-                    caixaComentario.setOutlineColor(sf::Color(70, 80, 115));
+                    caixaComentario.setOutlineColor(BORDA_FORTE);
                     janela.draw(caixaComentario);
                     desenharTexto(janela, fonte, comentarioAvaliacao.empty() ? "Digite seu comentario..." : comentarioAvaliacao, 13, 432, 492, comentarioAvaliacao.empty() ? SECUNDARIO : TEXTO);
                     if (botao(janela, fonte, "PUBLICAR AVALIACAO", {{420.f, 535.f}, {220.f, 38.f}}, mouse, clicado, true)) {
@@ -897,7 +1152,7 @@ void modoGrafico(ContextoMenus& ctx) {
             if (partida) {
                 clicado = cliquePartida;
                 sf::RectangleShape painel({760.f, 500.f}); painel.setPosition({360.f, 150.f});
-                painel.setFillColor(sf::Color(29, 34, 53)); painel.setOutlineThickness(2.f);
+                painel.setFillColor(MODAL); painel.setOutlineThickness(2.f);
                 painel.setOutlineColor(AZUL); janela.draw(painel);
                 desenharTexto(janela, fonte, partida->getNome(), 28, 405, 185);
                 bool acabou = false;

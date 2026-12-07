@@ -15,6 +15,7 @@ class Desenvolvedor;
  * - E dona dos Item criados (deve viver mais que a Loja e os usuarios).
  * - jogos.txt: jogos, trofeus e avaliacoes.
  * - jogadores.txt: saldo, generos favoritos, amigos, trofeus e biblioteca.
+ * - personalizacao.txt: fonte, cores, sons e notificacoes de cada usuario (editados na GUI).
  */
 class Repositorio {
 private:
@@ -24,8 +25,10 @@ private:
 
     void carregarJogos(const std::vector<std::unique_ptr<Usuario>>& usuarios, Loja& loja);
     void carregarJogadores(const std::vector<std::unique_ptr<Usuario>>& usuarios, const Loja& loja);
+    void carregarPersonalizacao(const std::vector<std::unique_ptr<Usuario>>& usuarios);
     bool salvarJogos(const Loja& loja) const;
     bool salvarJogadores(const std::vector<std::unique_ptr<Usuario>>& usuarios) const;
+    bool salvarPersonalizacao(const std::vector<std::unique_ptr<Usuario>>& usuarios) const;
 
 public:
     explicit Repositorio(std::string pasta = "arquivosInformacoes");

@@ -31,6 +31,11 @@ std::vector<std::unique_ptr<Usuario>> carregarUsuarios()
     std::string linha;
     while (std::getline(fin, linha))
     {
+        // Arquivos salvos no Windows (CRLF) deixam um '\r' no fim da linha ao rodar no Linux
+        if (!linha.empty() && linha.back() == '\r')
+        {
+            linha.pop_back();
+        }
         if (linha.empty() || linha[0] == '#')
         {
             continue;
@@ -210,8 +215,7 @@ void modoTerminal(ContextoMenus& ctx)
                              "5. Trofeus\n"
                              "6. Recomendacoes\n"
                              "7. Saldo e pagamentos\n"
-                             "8. Personalizacao e configuracoes\n"
-                             "9. Sair da conta\n"
+                             "8. Sair da conta\n"
                              "0. Voltar ao menu principal"
                           << std::endl;
             }
@@ -220,8 +224,7 @@ void modoTerminal(ContextoMenus& ctx)
                 std::cout << "1. Cadastrar/publicar jogo\n"
                              "2. Gerenciar jogos publicados\n"
                              "3. Avaliacoes dos jogos\n"
-                             "4. Perfil e personalizacao\n"
-                             "5. Sair da conta\n"
+                             "4. Sair da conta\n"
                              "0. Voltar ao menu principal"
                           << std::endl;
             }
@@ -275,9 +278,6 @@ void modoTerminal(ContextoMenus& ctx)
                         menuSaldo(jogador);
                         break;
                     case 8:
-                        menuPersonalizacao(jogador);
-                        break;
-                    case 9:
                         usuarioLogado->logout();
                         usuarioLogado = nullptr;
                         salvarDados(ctx);
@@ -317,9 +317,6 @@ void modoTerminal(ContextoMenus& ctx)
                         menuAvaliacoes(dev);
                         break;
                     case 4:
-                        menuPersonalizacao(dev);
-                        break;
-                    case 5:
                         usuarioLogado->logout();
                         usuarioLogado = nullptr;
                         salvarDados(ctx);

@@ -19,7 +19,7 @@ struct ContextoMenus {
     std::vector<std::unique_ptr<Emprestimo>> emprestimos;
 };
 
-// Menus do jogador (opcoes 1 a 8 do menu principal)
+// Menus do jogador (opcoes 1 a 7 do menu principal)
 void menuLoja(Jogador& jogador, ContextoMenus& ctx);
 void menuBiblioteca(Jogador& jogador, ContextoMenus& ctx);
 void menuJogar(Jogador& jogador, ContextoMenus& ctx);
@@ -28,8 +28,7 @@ void menuTrofeus(Jogador& jogador, ContextoMenus& ctx);
 void menuRecomendacoes(Jogador& jogador, ContextoMenus& ctx);
 void menuSaldo(Jogador& jogador);
 
-// Jogador e desenvolvedor
-void menuPersonalizacao(Usuario& usuario);
+// Personalizacao (fonte, cores, sons) e configuracoes (notificacoes) ficam so na interface grafica.
 
 // Menus do desenvolvedor
 void menuCadastrarJogo(Desenvolvedor& dev, ContextoMenus& ctx);

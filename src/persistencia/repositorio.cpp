@@ -155,12 +155,14 @@ void Repositorio::carregar(const Usuarios& usuarios, Loja& loja) {
     _carregado = true;
     carregarJogos(usuarios, loja);
     carregarJogadores(usuarios, loja);
+    carregarPersonalizacao(usuarios);
 }
 
 bool Repositorio::salvar(const Usuarios& usuarios, const Loja& loja) const {
     bool jogos = salvarJogos(loja);
     bool jogadores = salvarJogadores(usuarios);
-    return jogos && jogadores;
+    bool personalizacao = salvarPersonalizacao(usuarios);
+    return jogos && jogadores && personalizacao;
 }
 
 void Repositorio::carregarEmprestimos(const Usuarios& usuarios, const Loja& loja,
@@ -404,4 +406,50 @@ bool Repositorio::salvarJogadores(const Usuarios& usuarios) const {
         }
     }
     return gravar(_pasta, "jogadores.txt", saida.str());
+}
+
+// Formato: P;username;fonte;corDestaque;corFundo;sons;notificacoes(0/1)
+// Vale para jogadores e desenvolvedores. Valores invalidos sao ignorados pelo proprio Tema.
+void Repositorio::carregarPersonalizacao(const Usuarios& usuarios) {
+    const std::string arquivo = _pasta + "/personalizacao.txt";
+    for (const std::string& linha : lerLinhas(arquivo)) {
+        Campos c = dividir(linha);
+        if (c.size() != 7 || c[0] != "P" || (c[6] != "0" && c[6] != "1")) {
+            avisar(arquivo, linha);
+            continue;
+        }
+        Usuario* alvo = nullptr;
+        for (const auto& u : usuarios) {
+            if (u->getUsername() == c[1]) {
+                alvo = u.get();
+            }
+        }
+        if (alvo == nullptr) {
+            avisar(arquivo, linha);
+            continue;
+        }
+        Tema& tema = alvo->getTema();
+        tema.mudarFonte(c[2]);
+        tema.mudarCor(c[3]);
+        tema.mudarCorFundo(c[4]);
+        tema.mudarEstSons(c[5]);
+        if (Jogador* j = dynamic_cast<Jogador*>(alvo)) {
+            if (c[6] == "1") j->getConfig().ativarNotif();
+            else j->getConfig().desativarNotif();
+        }
+    }
+}
+
+bool Repositorio::salvarPersonalizacao(const Usuarios& usuarios) const {
+    std::ostringstream saida;
+    saida << "# P;username;fonte;corDestaque;corFundo;sons;notificacoes(0/1)\n";
+    for (const auto& u : usuarios) {
+        const Tema& tema = u->getTema();
+        const Jogador* j = dynamic_cast<const Jogador*>(u.get());
+        const bool notificacoes = j == nullptr || j->getConfig().getNotificacoes();
+        saida << "P;" << limpar(u->getUsername()) << ';' << limpar(tema.getFonte()) << ';'
+              << limpar(tema.getCorDetalhe()) << ';' << limpar(tema.getCorFundo()) << ';'
+              << limpar(tema.getAudios()) << ';' << (notificacoes ? 1 : 0) << '\n';
+    }
+    return gravar(_pasta, "personalizacao.txt", saida.str());
 }

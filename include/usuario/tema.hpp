@@ -1,6 +1,7 @@
 #ifndef TEMA_HPP
 #define TEMA_HPP
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -52,6 +53,25 @@ public:
 
     static const std::vector<std::string>& coresFundoDisponiveis();
     static bool corFundoValida(const std::string& corFundo);
+
+    // ---- Dados visuais usados pela interface grafica (independentes de biblioteca grafica) ----
+    // Conjunto de cores (RGB) de um "tema de fundo": superficies, bordas e textos.
+    struct PaletaFundo {
+        std::array<int, 3> fundo;        // fundo da janela
+        std::array<int, 3> painel;       // cartoes, campos e botoes
+        std::array<int, 3> painelClaro;  // hover e realces suaves
+        std::array<int, 3> lateral;      // barra lateral
+        std::array<int, 3> borda;        // contornos e divisorias
+        std::array<int, 3> texto;        // texto principal
+        std::array<int, 3> secundario;   // texto secundario
+    };
+
+    // RGB da cor de destaque (nome em coresDisponiveis()); nome invalido devolve a primeira
+    static std::array<int, 3> rgbCorDetalhe(const std::string& cor);
+    // Paleta do fundo (nome em coresFundoDisponiveis()); nome invalido devolve a primeira
+    static PaletaFundo paletaFundo(const std::string& corFundo);
+    // Nome do arquivo .ttf (dentro de assets/fonts/) que corresponde a fonte escolhida
+    static std::string arquivoFonte(const std::string& fonte);
 
 };
 
