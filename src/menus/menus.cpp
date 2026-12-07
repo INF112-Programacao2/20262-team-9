@@ -1059,6 +1059,7 @@ void menuCadastrarJogo(Desenvolvedor& dev, ContextoMenus& ctx) {
         return;
     }
     try {
+
         Item* jogo = ctx.repositorio.cadastrarJogo(ctx.loja, &dev, nome, tamanho, genero, preco, faixa,
                                                    descricao == "-" ? "" : descricao, imagem == "-" ? "" : imagem);
         std::cout << "Jogo cadastrado como midia nao jogavel: [" << jogo->getIdItem() << "] "
