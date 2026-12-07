@@ -25,7 +25,7 @@ bool CliqueBobo::cumpriu(const std::string& objetivo) const {
     return JogoJogavel::cumpriu(objetivo);
 }
 
-bool CliqueBobo::executar() {
+bool CliqueBobo::executarPartida() {
     iniciar();
     std::cout << "== Clique Bobo ==\nMeta: " << META
               << " cliques. Digite 'c' para clicar ou 's' para sair." << std::endl;

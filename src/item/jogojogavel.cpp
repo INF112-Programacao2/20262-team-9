@@ -13,10 +13,14 @@ void JogoJogavel::setModoAutomatico(bool ligado){ _automatico = ligado; }
 bool JogoJogavel::isAutomatico(){ return _automatico; }
 bool JogoJogavel::venceuUltimaPartida() const { return _venceu; }
 
-// Executa o jogo digital instalado.
-bool JogoJogavel::executar(){
-    // Jogo generico (sem regras proprias): jogar uma sessao conta como vitoria
+// Mantem o fluxo comum polimorfico para todos os jogos digitais.
+bool JogoJogavel::executar() {
     std::cout << "Carregando " << nome << "..." << std::endl;
+    return executarPartida();
+}
+
+bool JogoJogavel::executarPartida() {
+    // Jogo generico (sem regras proprias): jogar uma sessao conta como vitoria
     _venceu = true;
     return true;
 }
