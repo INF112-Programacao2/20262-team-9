@@ -1,2 +1,4 @@
 
 1;Jogador;Anthony;Anthony;123
+
+2;Desenvolvedor;Estudio Console;studio;123
