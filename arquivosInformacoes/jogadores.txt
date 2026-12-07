@@ -1,0 +1,9 @@
+# S;username;saldo
+# G;username;genero
+# F;username;amigo
+# T;username;nome;descricao;objetivo
+# B;username;idJogo;instalado(0/1)
+S;Anthony;0
+S;joao;50
+T;joao;Primeiro Clique;Venca o Clique Bobo;vencer
+B;joao;1;1

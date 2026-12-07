@@ -3,8 +3,13 @@
 # A;idJogo;autor;nota;comentario
 J;1;Jogavel;studio;Clique Bobo;1.5;Casual;0;0;Dez cliques para vencer;
 T;1;Primeiro Clique;Venca o Clique Bobo;vencer
+T;1;Dedo Veloz;Venca em ate 5 segundos;rapido
+T;1;Mira Perfeita;Venca sem nenhum erro;sem_erro
 J;2;Jogavel;studio;Monstro Bobo;2;RPG;0;0;Batalha por turnos contra um monstro;
 T;2;Cacador de Monstros;Derrote o Monstro Bobo;vencer
+T;2;Sem Curativos;Venca sem usar cura;sem_cura
+T;2;Sobrevivente;Venca com 15 PV ou mais;vida_alta
+T;2;Muralha;Venca defendendo 2 vezes ou mais;defensor
 J;3;Jogavel;studio;God of War;70;Acao;199.9;18;Aventura de acao na mitologia nordica;
 J;4;Jogavel;studio;Minecraft;1;Aventura;99.9;10;Construa e sobreviva em um mundo de blocos;
 J;5;Jogavel;studio;GTA V;100;Acao;129.9;18;Mundo aberto de acao e crime;
@@ -30,6 +35,6 @@ J;24;Jogavel;studio;Hollow Knight Silksong;12;Plataforma;59.99;10;Explore um rei
 J;25;Jogavel;studio;Death Stranding 2;90;Aventura;349.9;16;Reconecte a humanidade alem das fronteiras em uma jornada surreal;
 J;26;Jogavel;studio;Rocket League;25;Esporte;0;0;Futebol arcade frenetico com carros movidos a foguete;
 J;27;Jogavel;studio;Cuphead;4;Plataforma;36.99;10;Acao classica de corrida e tiros inspirada nos desenhos dos anos 1930;
-J;28;Jogavel;studio;Sekiro Shadows Die Twice;25;Acao;274.0;18;Combate intenso de espadas e furtividade no Japao da era Sengoku;
+J;28;Jogavel;studio;Sekiro Shadows Die Twice;25;Acao;274;18;Combate intenso de espadas e furtividade no Japao da era Sengoku;
 J;29;Jogavel;studio;Horizon Forbidden West;100;RPG;249.9;14;Explore terras distantes enfrentando maquinas gigantescas;
-J;30;Jogavel;studio;It Takes Two;45;Aventura;199.0;12;Aventura cooperativa criativa feita exclusivamente para dois jogadores;
+J;30;Jogavel;studio;It Takes Two;45;Aventura;199;12;Aventura cooperativa criativa feita exclusivamente para dois jogadores;
