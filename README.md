@@ -38,13 +38,12 @@ O sistema pode ser executado de três formas distintas a partir do mesmo binári
 ### Perfis e Autenticação
 - Cadastro e login com validação de credenciais e tratamento de erros (`ErroAutenticacao`).
 - Separação de permissões entre **Jogador** e **Desenvolvedor**.
-- Recuperação de conta e alteração de dados cadastrais (nome, senha e e-mail).
 
 ### Loja Digital e Economia
-- Catálogo unificado de **Jogos Jogáveis** e **Mídias** (DLCs, trilhas sonoras, expansões).
-- Busca por título e filtragem avançada por categoria/gênero e faixa de preço.
-- Sistema de recomendações personalizadas baseadas no histórico e gênero favorito do jogador.
-- Carteira digital com adição de fundos e resgate de **Cartões Pré-Pagos** (validação de código de 16 dígitos).
+- Catálogo unificado de **Jogos Jogáveis** e **Mídias**.
+- Busca por título e filtragem avançada por gênero.
+- Sistema de recomendações personalizadas baseadas no gênero favorito do jogador.
+- Carteira digital com adição de fundos (validação de código de 16 dígitos).
 
 ### Biblioteca, Armazenamento e Jogos Integrados
 - Gerenciamento de instalação e desinstalação de títulos adquiridos.
@@ -54,28 +53,26 @@ O sistema pode ser executado de três formas distintas a partir do mesmo binári
   - **Monstro Bobo:** Batalha por turnos contra chefe com gerenciamento de vida, ataques físicos, habilidades de cura e redução de ataque inimigo.
 
 ### Ecossistema Social
-- **Amizades:** Envio, aceitação, recusa e remoção de solicitações de amizade entre jogadores.
+- **Amizades:** Envio, aceitação e recusa de solicitações de amizade entre jogadores.
 - **Empréstimos de Jogos:** Compartilhamento temporário de títulos da biblioteca com amigos, com controle de prazo em dias, expiração automática e devolução (`Emprestimo`).
 - **Avaliações e Notas:** Publicação de reviews (nota de 1 a 5 e comentário) para itens adquiridos.
 - **Troféus:** Conquistas desbloqueáveis vinculadas ao perfil do jogador.
 - **Central de Notificações:** Alertas de pedidos de amizade, empréstimos recebidos/expirados e eventos do sistema.
 
 ### Personalização e Acessibilidade
-- Customização visual e sonora vinculada ao perfil (`Tema` e `Configuracoes`), salva automaticamente:
+- Customização visual e sonora vinculada ao perfil, salva automaticamente:
   - **6 Fontes Tipográficas:** `Arial`, `Inter`, `Montserrat`, `Space Grotesk`, `Playfair Display` e `Galactic Alphabet`.
   - **3 Paletas de Cores:** `Padrão`, `Alto Contraste` e `Noturno`.
-  - **4 Perfis de Áudio de Interface:** `Padrão`, `Suave`, `Arcade` e `Mudo`.
 
 ### Portal do Desenvolvedor
 - Publicação de novos itens no catálogo da loja (atualmente cadastrados como `MIDIA` não jogável; o sistema não recebe nem executa binários externos enviados por terceiros).
 - Edição de preço, descrição e gerenciamento do portfólio publicado.
-- Consulta de estatísticas de vendas e avaliações recebidas pelos seus títulos.
 
 ---
-
+S
 ## Arquitetura e Orientação a Objetos
 
-O projeto aplica pilares de Programação Orientada a Objetos em C++17:
+O projeto aplica pilares de Programação Orientada a Objetos em C++:
 
 - **Herança e Polimorfismo:**
   - Hierarquia `Usuario` $\rightarrow$ `Jogador` e `Desenvolvedor`.
