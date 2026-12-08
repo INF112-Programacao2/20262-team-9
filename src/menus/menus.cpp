@@ -1052,7 +1052,7 @@ void menuCadastrarJogo(Desenvolvedor& dev, ContextoMenus& ctx) {
     }
     int faixa = lerOpcao("Faixa etaria (0 para livre): ");
     if (faixa < 0) {
-        std::cerr << "Erro: faixa etaria invalida." << std::endl;
+        std::cerr << "Erro: a faixa etaria deve ser um numero inteiro maior ou igual a 0." << std::endl;
         return;
     }
     if (!lerLinha("Descricao (- para pular): ", descricao) || !lerLinha("Caminho da imagem (- para pular): ", imagem)) {

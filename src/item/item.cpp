@@ -25,11 +25,26 @@ Item::Item(int id, Desenvolvedor* dev, std::string nome, double armazenamento,
            std::string genero, double preco, int faixaEtaria)
     : idItem(atribuirId(id)), dev(dev), nome(nome), armazenamento(armazenamento), genero(genero),
       preco(preco), faixaEtaria(faixaEtaria), emprestado(false) {
-    if (idItem <= 0 || dev == nullptr || nome.empty() || genero.empty()) {
-        throw std::invalid_argument("Dados invalidos para criacao do item.");
+    if (idItem <= 0) {
+        throw std::invalid_argument("Identificador do jogo invalido.");
     }
-    if (armazenamento <= 0 || preco < 0 || faixaEtaria < 0) {
-        throw std::invalid_argument("Tamanho, preco ou faixa etaria invalidos.");
+    if (dev == nullptr) {
+        throw std::invalid_argument("O jogo precisa de um desenvolvedor.");
+    }
+    if (nome.empty()) {
+        throw std::invalid_argument("O nome do jogo nao pode estar vazio.");
+    }
+    if (genero.empty()) {
+        throw std::invalid_argument("O genero do jogo nao pode estar vazio.");
+    }
+    if (!(armazenamento > 0)) {
+        throw std::invalid_argument("O tamanho do jogo deve ser maior que zero.");
+    }
+    if (!(preco >= 0)) {
+        throw std::invalid_argument("O preco nao pode ser negativo.");
+    }
+    if (faixaEtaria < 0) {
+        throw std::invalid_argument("A faixa etaria nao pode ser negativa.");
     }
 }
 

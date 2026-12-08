@@ -46,6 +46,22 @@ sf::Color SECUNDARIO(157, 170, 196);
 sf::Color TEXTO_DESTAQUE(255, 255, 255);
 sf::Color ERRO(255, 130, 130);
 
+// Erros ficam marcados no texto do aviso (\x01 + numero + \x02 + mensagem) para a GUI destaca-los.
+// O numero muda a cada erro, entao repetir o mesmo erro mostra o alerta de novo.
+unsigned long long sequenciaErro = 0;
+std::string erroGUI(const std::string& mensagem) {
+    return std::string("\x01") + std::to_string(++sequenciaErro) + "\x02" + mensagem;
+}
+std::string umaLinha(std::string t) {
+    for (std::size_t p = t.find('\n'); p != std::string::npos; p = t.find('\n', p + 3)) t.replace(p, 1, " | ");
+    return t;
+}
+bool avisoEhErro(const std::string& aviso) { return !aviso.empty() && aviso[0] == '\x01'; }
+std::string textoAviso(const std::string& aviso) {
+    const std::size_t pos = aviso.find('\x02');
+    return (avisoEhErro(aviso) && pos != std::string::npos) ? aviso.substr(pos + 1) : aviso;
+}
+
 // Fonte usada quando a fonte escolhida nao tem um caractere (acentos, pontuacao...)
 const sf::Font* fonteReserva = nullptr;
 
@@ -213,6 +229,34 @@ void campo(sf::RenderWindow& janela, const sf::Font& fonte,
                   17, x + 14.f, y + 36.f, valor.empty() ? SECUNDARIO : TEXTO);
 }
 
+// Alerta de erro: faixa vermelha com sombra no topo da janela, por cima de qualquer tela
+void desenharAlertaErro(sf::RenderWindow& janela, const sf::Font& fonte, const std::string& mensagem) {
+    std::vector<std::string> linhas;
+    std::istringstream ss(mensagem);
+    for (std::string l; std::getline(ss, l);) if (!l.empty()) linhas.push_back(l);
+    if (linhas.empty()) linhas.push_back(mensagem);
+    const float largura = 840.f, altura = 40.f + 26.f * static_cast<float>(linhas.size());
+    const float x = (1280.f - largura) / 2.f, y = 16.f;
+    sf::RectangleShape sombra({largura, altura});
+    sombra.setPosition({x + 4.f, y + 5.f});
+    sombra.setFillColor(sf::Color(0, 0, 0, 120));
+    janela.draw(sombra);
+    sf::RectangleShape caixa({largura, altura});
+    caixa.setPosition({x, y});
+    caixa.setFillColor(sf::Color(150, 32, 44));
+    caixa.setOutlineThickness(2.f);
+    caixa.setOutlineColor(sf::Color(255, 140, 150));
+    janela.draw(caixa);
+    sf::RectangleShape faixa({9.f, altura});
+    faixa.setPosition({x, y});
+    faixa.setFillColor(sf::Color(255, 90, 100));
+    janela.draw(faixa);
+    desenharTexto(janela, fonte, linhas.size() > 1 ? "ERROS" : "ERRO", 12, x + 26.f, y + 8.f, sf::Color(255, 200, 205));
+    for (std::size_t i = 0; i < linhas.size(); ++i)
+        desenharTexto(janela, fonte, (linhas.size() > 1 ? "- " : "") + linhas[i], 19, x + 26.f,
+                      y + 26.f + 26.f * static_cast<float>(i), sf::Color(255, 255, 255));
+}
+
 } // namespace
 
 void modoGrafico(ContextoMenus& ctx) {
@@ -254,6 +298,13 @@ void modoGrafico(ContextoMenus& ctx) {
     bool cadastroDesenvolvedor = false;
     int campoCadastro = 0;
     std::string aviso = "Entre com sua conta para continuar";
+    std::string avisoMostrado;  // controla por quanto tempo o alerta de erro fica na tela
+    sf::Clock relogioAviso;
+    auto alertaErro = [&]() {
+        if (aviso != avisoMostrado) { avisoMostrado = aviso; relogioAviso.restart(); }
+        if (avisoEhErro(aviso) && relogioAviso.getElapsedTime().asSeconds() < 6.f)
+            desenharAlertaErro(janela, fonte, textoAviso(aviso));
+    };
     Item* jogoSelecionado = nullptr;
     bool mostrarDetalhe = false;
     std::string busca;
@@ -297,7 +348,7 @@ void modoGrafico(ContextoMenus& ctx) {
                             break;
                         }
                     }
-                    if (!usuarioLogado) aviso = "Usuario ou senha incorretos.";
+                    if (!usuarioLogado) aviso = erroGUI("Usuario ou senha incorretos.");
                 }
                 if (tela == Tela::Loja && campoBuscaAtivo && tecla->code == sf::Keyboard::Key::Backspace && !busca.empty()) busca.pop_back();
                 if (tela == Tela::Login && tecla->code == sf::Keyboard::Key::Backspace) {
@@ -397,15 +448,15 @@ void modoGrafico(ContextoMenus& ctx) {
                 }
                 if (botao(janela, fonte, "CADASTRAR", {{290.f, 625.f}, {190.f, 48.f}}, mouse, clicado, true)) {
                     if (nomeCadastro.empty() || username.empty() || senha.empty()) {
-                        aviso = "Preencha todos os campos.";
+                        aviso = erroGUI("Preencha todos os campos.");
                     } else if (nomeCadastro.find(';') != std::string::npos ||
                                (username + senha).find_first_of("; ") != std::string::npos) {
-                        aviso = "Nao use ; nos campos nem espaco em usuario e senha.";
+                        aviso = erroGUI("Nao use ; nos campos nem espaco em usuario e senha.");
                     } else {
                         bool existe = false;
                         for (const auto& conta : ctx.usuarios)
                             if (conta->getUsername() == username) existe = true;
-                        if (existe) aviso = "Este nome de usuario ja esta em uso.";
+                        if (existe) aviso = erroGUI("Este nome de usuario ja esta em uso.");
                         else {
                             if (cadastroDesenvolvedor)
                                 ctx.usuarios.push_back(std::make_unique<Desenvolvedor>(nomeCadastro, username, senha));
@@ -443,7 +494,7 @@ void modoGrafico(ContextoMenus& ctx) {
                         jogador = dynamic_cast<Jogador*>(usuarioLogado);
                         tela = Tela::Inicio;
                         aviso = "Bem-vindo, " + usuarioLogado->getNome();
-                    } else aviso = "Nome de usuario ou senha incorretos.";
+                    } else aviso = erroGUI("Nome de usuario ou senha incorretos.");
                 }
                 if (botao(janela, fonte, "CRIAR CONTA", {{290.f, 625.f}, {190.f, 54.f}}, mouse, clicado)) {
                     modoCadastro = true;
@@ -451,8 +502,8 @@ void modoGrafico(ContextoMenus& ctx) {
                     campoSenha = false;
                 }
             }
-            desenharTexto(janela, fonte, aviso, 13, 90, 744,
-                aviso.find("incorretos") != std::string::npos ? ERRO : SECUNDARIO);
+            desenharTexto(janela, fonte, textoAviso(aviso), avisoEhErro(aviso) ? 15 : 13, 90, 744,
+                avisoEhErro(aviso) ? ERRO : SECUNDARIO);
 
             sf::CircleShape circulo(170.f);
             circulo.setPosition({825.f, 220.f});
@@ -511,6 +562,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 username.clear(); senha.clear(); tela = Tela::Login;
                 jogoSelecionado = nullptr; mostrarDetalhe = false; modoAvaliacao = false;
                 busca.clear(); aviso.clear(); clicado = false; formulario = false; campoSenha = false;
+                alertaErro();
                 janela.display();
                 continue;
             }
@@ -604,8 +656,8 @@ void modoGrafico(ContextoMenus& ctx) {
                                 bool ok = instalado ? jogador->getBiblioteca().desinstalar(item)
                                                     : jogador->getBiblioteca().instalar(item);
                                 aviso = ok ? (instalado ? "Jogo desinstalado." : "Jogo instalado.")
-                                           : jogador->getBiblioteca().getUltimoErro();
-                            } catch (const std::exception& e) { aviso = e.what(); }
+                                           : erroGUI(jogador->getBiblioteca().getUltimoErro());
+                            } catch (const std::exception& e) { aviso = erroGUI(e.what()); }
                         }
                     }
                     if (botao(janela, fonte, "Detalhes", {{x + 112.f, yy + 202.f}, {98.f, 30.f}}, mouse, clicado)) {
@@ -759,16 +811,16 @@ void modoGrafico(ContextoMenus& ctx) {
                         desenharTexto(janela, fonte, "R$ " + formatarDinheiro(item->getPreco()), 13, 305, y + 48.f, AZUL);
                         desenharTexto(janela, fonte, formatarDinheiro(item->getArmazenamento()) + " GB", 13, 445, y + 48.f, SECUNDARIO);
                         if (botao(janela, fonte, "- R$ 5", {{650.f,y+30.f},{90.f,36.f}}, mouse, clicado)) {
-                            try { dev->alterarPreco(item, std::max(0.0, item->getPreco()-5.0)); aviso = "Preco atualizado."; } catch (const std::exception& e) { aviso = e.what(); }
+                            try { dev->alterarPreco(item, std::max(0.0, item->getPreco()-5.0)); aviso = "Preco atualizado."; } catch (const std::exception& e) { aviso = erroGUI(e.what()); }
                         }
                         if (botao(janela, fonte, "+ R$ 5", {{750.f,y+30.f},{90.f,36.f}}, mouse, clicado, true)) {
-                            try { dev->alterarPreco(item, item->getPreco()+5.0); aviso = "Preco atualizado."; } catch (const std::exception& e) { aviso = e.what(); }
+                            try { dev->alterarPreco(item, item->getPreco()+5.0); aviso = "Preco atualizado."; } catch (const std::exception& e) { aviso = erroGUI(e.what()); }
                         }
                         if (botao(janela, fonte, "- 1 GB", {{850.f,y+30.f},{90.f,36.f}}, mouse, clicado)) {
-                            try { dev->alterarTamanho(item, std::max(0.1, item->getArmazenamento()-1.0)); aviso = "Armazenamento atualizado."; } catch (const std::exception& e) { aviso = e.what(); }
+                            try { dev->alterarTamanho(item, std::max(0.1, item->getArmazenamento()-1.0)); aviso = "Armazenamento atualizado."; } catch (const std::exception& e) { aviso = erroGUI(e.what()); }
                         }
                         if (botao(janela, fonte, "+ 1 GB", {{950.f,y+30.f},{90.f,36.f}}, mouse, clicado)) {
-                            try { dev->alterarTamanho(item, item->getArmazenamento()+1.0); aviso = "Armazenamento atualizado."; } catch (const std::exception& e) { aviso = e.what(); }
+                            try { dev->alterarTamanho(item, item->getArmazenamento()+1.0); aviso = "Armazenamento atualizado."; } catch (const std::exception& e) { aviso = erroGUI(e.what()); }
                         }
                         y += 115.f;
                     }
@@ -782,22 +834,53 @@ void modoGrafico(ContextoMenus& ctx) {
                         }
                         if (botao(janela, fonte, "Publicar", {{285.f, 660.f}, {190.f, 48.f}}, mouse, clicado, true)) {
                             try {
-                                // Aceita virgula ou ponto e recusa sobras como "10abc"
-                                auto numero = [](std::string t) {
+                                // Junta TODOS os erros do formulario para mostrar de uma vez
+                                std::vector<std::string> erros;
+                                auto lerNumero = [&](std::string t, const std::string& campo, double& v) {
                                     std::replace(t.begin(), t.end(), ',', '.');
+                                    if (t.find_first_not_of(' ') == std::string::npos) {
+                                        erros.push_back(campo + ": preencha este campo.");
+                                        return false;
+                                    }
                                     std::istringstream entrada(t);
-                                    double v = 0;
-                                    if (!(entrada >> v) || !(entrada >> std::ws).eof() || v < 0 || v > 1e6)
-                                        throw std::invalid_argument("Tamanho, preco ou faixa invalidos.");
-                                    return v;
+                                    if (!(entrada >> v) || !(entrada >> std::ws).eof() || !std::isfinite(v)) {
+                                        erros.push_back(campo + ": digite apenas numeros (ex.: 4.5).");
+                                        return false;
+                                    }
+                                    if (v > 1e6) {
+                                        erros.push_back(campo + ": valor muito alto (maximo 1.000.000).");
+                                        return false;
+                                    }
+                                    return true;
                                 };
-                                if (dados[0].empty() || dados[1].empty()) throw std::invalid_argument("Preencha nome e genero.");
+                                if (dados[0].empty()) erros.push_back("Preencha o nome do jogo.");
+                                if (dados[1].empty()) erros.push_back("Preencha o genero do jogo.");
+                                for (int i : {0, 1, 5})
+                                    if (dados[i].find(';') != std::string::npos) {
+                                        erros.push_back("Nao use ponto e virgula (;) nos campos de texto.");
+                                        break;
+                                    }
+                                double tamanho = 0, preco = 0, faixa = 0;
+                                if (lerNumero(dados[2], "Tamanho", tamanho) && tamanho <= 0)
+                                    erros.push_back("O tamanho deve ser maior que zero.");
+                                if (lerNumero(dados[3], "Preco", preco) && preco < 0)
+                                    erros.push_back("O preco nao pode ser negativo.");
+                                if (lerNumero(dados[4], "Faixa etaria", faixa)) {
+                                    if (faixa < 0) erros.push_back("A faixa etaria nao pode ser negativa.");
+                                    else if (faixa != std::floor(faixa))
+                                        erros.push_back("A faixa etaria deve ser um numero inteiro (0 = livre).");
+                                }
+                                if (!erros.empty()) {
+                                    std::string junto;
+                                    for (std::size_t i = 0; i < erros.size(); ++i) junto += (i ? "\n" : "") + erros[i];
+                                    throw std::invalid_argument(junto);
+                                }
                                 // Jogos publicados pelo desenvolvedor sao sempre nao jogaveis (midia)
-                                ctx.repositorio.cadastrarJogo(ctx.loja, dev, dados[0], numero(dados[2]), dados[1],
-                                    numero(dados[3]), static_cast<int>(numero(dados[4])), dados[5], "");
-                                aviso = ctx.repositorio.salvar(ctx.usuarios, ctx.loja) ? "Jogo publicado!" : "Falha ao salvar o jogo.";
+                                ctx.repositorio.cadastrarJogo(ctx.loja, dev, dados[0], tamanho, dados[1],
+                                    preco, static_cast<int>(faixa), dados[5], "");
+                                aviso = ctx.repositorio.salvar(ctx.usuarios, ctx.loja) ? "Jogo publicado!" : erroGUI("Falha ao salvar o jogo.");
                                 formulario = false;
-                            } catch (const std::exception& e) { aviso = e.what(); }
+                            } catch (const std::exception& e) { aviso = erroGUI(e.what()); }
                         }
                         if (botao(janela, fonte, "Cancelar", {{485.f, 660.f}, {190.f, 48.f}}, mouse, clicado)) formulario = false;
                     }
@@ -955,7 +1038,7 @@ void modoGrafico(ContextoMenus& ctx) {
             rodape.setPosition({280.f, 765.f});
             rodape.setFillColor(BORDA);
             janela.draw(rodape);
-            if (!aviso.empty()) desenharTexto(janela, fonte, aviso, 11, 285, 773, SECUNDARIO);
+            if (!aviso.empty()) desenharTexto(janela, fonte, umaLinha(textoAviso(aviso)), avisoEhErro(aviso) ? 13 : 11, 285, 773, avisoEhErro(aviso) ? ERRO : SECUNDARIO);
 
             if (mostrarDetalhe && jogoSelecionado) {
                 clicado = cliqueModal && !modoAvaliacao && extra == 0;
@@ -976,8 +1059,8 @@ void modoGrafico(ContextoMenus& ctx) {
                     if (botao(janela, fonte, "Comprar", {{405.f, 475.f}, {160.f, 48.f}}, mouse, clicado, true)) {
                         try {
                             if (jogador->comprarJogo(jogoSelecionado)) aviso = "Compra realizada!";
-                            else aviso = "Nao foi possivel concluir a compra.";
-                        } catch (const std::exception& e) { aviso = e.what(); }
+                            else aviso = erroGUI("Nao foi possivel concluir a compra.");
+                        } catch (const std::exception& e) { aviso = erroGUI(e.what()); }
                     }
                 } else if (jogador) {
                     desenharTexto(janela, fonte, "Voce ja possui este jogo.", 14, 405, 490, AZUL);
@@ -988,8 +1071,8 @@ void modoGrafico(ContextoMenus& ctx) {
                             bool ok = instalado ? jogador->getBiblioteca().desinstalar(jogoSelecionado)
                                                 : jogador->getBiblioteca().instalar(jogoSelecionado);
                             aviso = ok ? (instalado ? "Jogo desinstalado." : "Jogo instalado.")
-                                       : jogador->getBiblioteca().getUltimoErro();
-                        } catch (const std::exception& e) { aviso = e.what(); }
+                                       : erroGUI(jogador->getBiblioteca().getUltimoErro());
+                        } catch (const std::exception& e) { aviso = erroGUI(e.what()); }
                     }
                     if (instalado && botao(janela, fonte, "Jogar", {{755.f, 475.f}, {110.f, 48.f}}, mouse, clicado, true)) {
                         if (auto* c = dynamic_cast<CliqueBobo*>(jogoSelecionado)) { c->iniciar(); partida = c; }
@@ -1027,7 +1110,7 @@ void modoGrafico(ContextoMenus& ctx) {
                         if (botao(janela, fonte, "Devolver", {{520.f, 595.f}, {150.f, 42.f}}, mouse, clicado)) {
                             for (const auto& e : ctx.emprestimos) {
                                 if (!e->isAtivo() || e->getReceptor() != jogador || e->getJogoEmprestado() != jogoSelecionado) continue;
-                                aviso = e->devolver() ? "Jogo devolvido." : e->getUltimoErro();
+                                aviso = e->devolver() ? "Jogo devolvido." : erroGUI(e->getUltimoErro());
                                 ctx.repositorio.salvarEmprestimos(ctx.emprestimos);
                                 ctx.repositorio.salvar(ctx.usuarios, ctx.loja);
                                 mostrarDetalhe = false;
@@ -1076,8 +1159,8 @@ void modoGrafico(ContextoMenus& ctx) {
                                         aviso = "Jogo emprestado.";
                                         extra = 0;
                                         mostrarDetalhe = false;
-                                    } else aviso = e->getUltimoErro();
-                                } catch (const std::exception& erro) { aviso = erro.what(); }
+                                    } else aviso = erroGUI(e->getUltimoErro());
+                                } catch (const std::exception& erro) { aviso = erroGUI(erro.what()); }
                                 clicado = false;
                             }
                             yl += 48.f;
@@ -1124,7 +1207,7 @@ void modoGrafico(ContextoMenus& ctx) {
                     janela.draw(caixaComentario);
                     desenharTexto(janela, fonte, comentarioAvaliacao.empty() ? "Digite seu comentario..." : comentarioAvaliacao, 13, 432, 492, comentarioAvaliacao.empty() ? SECUNDARIO : TEXTO);
                     if (botao(janela, fonte, "PUBLICAR AVALIACAO", {{420.f, 535.f}, {220.f, 38.f}}, mouse, clicado, true)) {
-                        if (comentarioAvaliacao.empty()) aviso = "Escreva um comentario antes de publicar.";
+                        if (comentarioAvaliacao.empty()) aviso = erroGUI("Escreva um comentario antes de publicar.");
                         else if (!jogador || !jogador->getBiblioteca().possui(jogoSelecionado)) {
                             aviso = "Voce precisa possuir o jogo para avaliar.";
                         } else {
@@ -1140,7 +1223,7 @@ void modoGrafico(ContextoMenus& ctx) {
                                     aviso = "Avaliacao salva! Nota: " + std::to_string(notaAvaliacao) + "/5.";
                                     modoAvaliacao = false;
                                 } else {
-                                    aviso = "Avaliacao adicionada, mas houve falha ao salvar. Verifique arquivosInformacoes.";
+                                    aviso = erroGUI("Avaliacao adicionada, mas houve falha ao salvar. Verifique arquivosInformacoes.");
                                 }
                             }
                         }
@@ -1187,6 +1270,7 @@ void modoGrafico(ContextoMenus& ctx) {
                 if (botao(janela, fonte, "Fechar", {{960.f, 580.f}, {130.f, 44.f}}, mouse, clicado)) partida = nullptr;
             }
         }
+        alertaErro();
         janela.display();
     }
     if (usuarioLogado) usuarioLogado->logout();
