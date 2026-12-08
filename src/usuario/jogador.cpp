@@ -190,6 +190,10 @@ Configuracoes& Jogador::getConfig() {
     return _config;
 }
 
+const Configuracoes& Jogador::getConfig() const {
+    return _config;
+}
+
 std::vector<Notificacao>& Jogador::getNotificacoes() {
     return _caixaNotif;
 }

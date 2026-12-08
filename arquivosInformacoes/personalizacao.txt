@@ -1,0 +1,5 @@
+# P;username;fonte;corDestaque;corFundo;sons;notificacoes(0/1)
+P;Anthony;Default;Azul;Carmesim;Padrao;1
+P;studio;Default;Azul;Escuro;Padrao;1
+P;joao;Default;Azul;Escuro;Padrao;1
+

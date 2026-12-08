@@ -90,6 +90,7 @@ public:
     const std::vector<Trofeu>& getTrofeus() const;
     std::vector<Cartao>& getCartoes();
     Configuracoes& getConfig();
+    const Configuracoes& getConfig() const;
     std::vector<Notificacao>& getNotificacoes();
     std::vector<PedidoAmizade>& getPedidos();
 

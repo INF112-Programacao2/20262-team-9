@@ -31,6 +31,11 @@ std::vector<std::unique_ptr<Usuario>> carregarUsuarios()
     std::string linha;
     while (std::getline(fin, linha))
     {
+        // Arquivos salvos no Windows (CRLF) deixam um '\r' no fim da linha ao rodar no Linux
+        if (!linha.empty() && linha.back() == '\r')
+        {
+            linha.pop_back();
+        }
         if (linha.empty() || linha[0] == '#')
         {
             continue;
