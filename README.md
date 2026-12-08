@@ -69,7 +69,7 @@ O sistema pode ser executado de três formas distintas a partir do mesmo binári
 - Edição de preço, descrição e gerenciamento do portfólio publicado.
 
 ---
-S
+
 ## Arquitetura e Orientação a Objetos
 
 O projeto aplica pilares de Programação Orientada a Objetos em C++:
