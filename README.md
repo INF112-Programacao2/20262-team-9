@@ -206,8 +206,37 @@ Os dados são mantidos em arquivos de texto dentro de `arquivosInformacoes/` (`u
 
 Projeto desenvolvido pela **Equipe 9** para a disciplina **INF 112 — Programação 2** (Universidade Federal de Viçosa).
 
-- **Anthony** — [@AnthonyRodgs](https://github.com/AnthonyRodgs)
-- **Davi** — [@apple-gold](https://github.com/apple-gold)
-- **Joao** — [@joaosdias](https://github.com/joaosdias)
-- **Lucas** — [@lucas2007200](https://github.com/lucas2007200)
-- **Vinicius** — [@mvinil7007](https://github.com/mvinil7007)
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/AnthonyRodgs">
+        <img src="https://github.com/AnthonyRodgs.png" width="100px;" alt="Foto de Anthony"/><br />
+        <sub><b>Anthony</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/apple-gold">
+        <img src="https://github.com/apple-gold.png" width="100px;" alt="Foto de Davi"/><br />
+        <sub><b>Davi</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/joaosdias">
+        <img src="https://github.com/joaosdias.png" width="100px;" alt="Foto de Joao"/><br />
+        <sub><b>Joao</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/lucas2007200">
+        <img src="https://github.com/lucas2007200.png" width="100px;" alt="Foto de Lucas"/><br />
+        <sub><b>Lucas</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/mvinil7007">
+        <img src="https://github.com/mvinil7007.png" width="100px;" alt="Foto de Vinicius"/><br />
+        <sub><b>Vinicius</b></sub>
+      </a>
+    </td>
+  </tr>
+</table>
