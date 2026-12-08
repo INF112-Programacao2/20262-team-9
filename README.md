@@ -205,3 +205,9 @@ Os dados são mantidos em arquivos de texto dentro de `arquivosInformacoes/` (`u
 ## Sobre o trabalho
 
 Projeto desenvolvido pela **Equipe 9** para a disciplina **INF 112 — Programação 2** (Universidade Federal de Viçosa).
+
+- **Anthony** — [@AnthonyRodgs](https://github.com/AnthonyRodgs)
+- **Davi** — [@apple-gold](https://github.com/apple-gold)
+- **Joao** — [@joaosdias](https://github.com/joaosdias)
+- **Lucas** — [@lucas2007200](https://github.com/lucas2007200)
+- **Vinicius** — [@mvinil7007](https://github.com/mvinil7007)
