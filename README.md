@@ -13,13 +13,13 @@ Trabalho prático da disciplina **INF 112 — Programação 2**, desenvolvido em
 - [Modos de Operação](#modos-de-operação)
 - [Funcionalidades Implementadas](#funcionalidades-implementadas)
 - [Arquitetura e Orientação a Objetos](#arquitetura-e-orientação-a-objetos)
-- [Tecnologias e Dependências](#tecnologias-e-dependências)
-- [Estrutura do Repositório](#estrutura-do-repositório)
-- [Compilação e Execução](#compilação-e-execução)
+- [Tecnologias](#tecnologias)
+- [Estrutura do Projeto](#estrutura-do-projeto)
+- [Compilar e Executar](#compilar-e-executar)
 - [Modo Headless (Comandos de Automação)](#modo-headless-comandos-de-automação)
-- [Persistência de Dados e Backups](#persistência-de-dados-e-backups)
+- [Dados do Aplicativo](#dados-do-aplicativo)
 - [Diagrama de Classes](#diagrama-de-classes)
-- [Equipe](#equipe)
+- [Sobre o Trabalho](#sobre-o-trabalho)
 
 ---
 
@@ -116,3 +116,90 @@ O projeto aplica pilares de Programação Orientada a Objetos em C++:
 │   └── entrada_exemplo.txt     # Script de comandos de exemplo para o modo headless
 ├── libs/                       # Instalações locais opcionais da SFML 3.1.0
 └── build/                      # Objetos compilados (.o) separados por sistema operacional
+
+## Compilar e executar
+
+Execute os comandos a partir da raiz do repositório. Na primeira compilação, se não houver SFML local, o Makefile baixa a versão 3.1.0; é necessário ter Git, CMake e acesso à internet.
+
+### Windows (MSYS2/MinGW)
+
+Tenha `g++`, `mingw32-make`, Git e CMake disponíveis no terminal MinGW:
+
+```bash
+mingw32-make -j4
+mingw32-make run
+```
+
+### Linux / WSL (Ubuntu)
+
+Instale as dependências para compilar a SFML:
+
+```bash
+sudo apt update
+sudo apt install -y build-essential cmake git ninja-build \
+    libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
+    libudev-dev libgl1-mesa-dev libfreetype-dev libharfbuzz-dev
+```
+
+Depois compile e execute:
+
+```bash
+make -j4
+make run
+```
+
+No WSL, a interface gráfica requer WSLg ou um servidor gráfico X configurado. Os modos de terminal e headless não dependem da abertura de uma janela.
+
+### Comandos do Makefile
+
+| Comando | Ação |
+|---|---|
+| `make` ou `make -j4` | Compila o aplicativo; `-j4` permite até quatro tarefas simultâneas. |
+| `make run` | Inicia o modo interativo e permite escolher a interface gráfica ou o terminal. |
+| `make headless` | Executa `exemplos/entrada_exemplo.txt` e grava o relatório em `saida.txt`. |
+| `make clean` | Remove `build/` e o executável da plataforma atual. |
+
+No Windows, use `mingw32-make` no lugar de `make` nos comandos da tabela.
+
+O modo headless também pode receber arquivos próprios:
+
+```bash
+./executavel entrada.txt saida.txt
+```
+
+No Windows, use `.\executavel.exe entrada.txt saida.txt`.
+Para cadastrar um item nesse modo, o tipo permitido atualmente é `MIDIA`, que representa conteúdo não jogável.
+
+`make clean` não remove os dados em `arquivosInformacoes/`, instalações locais em `libs/SFML` ou `libs/SFML-linux`, nem a antiga pasta `build-wsl`.
+
+---
+
+## Modo Headless (Comandos de Automação)
+
+O parser do `ExecutorHeadless` suporta comandos como:
+- `CADASTRAR_JOGADOR`, `CADASTRAR_DEV`, `LOGIN`, `LOGOUT`
+- `PUBLICAR_ITEM` *(tipo suportado: `MIDIA`)*, `LISTAR_LOJA`, `BUSCAR_ITEM`, `FILTRAR_GENERO`
+- `ADICIONAR_SALDO`, `RESGATAR_CARTAO`, `COMPRAR_ITEM`, `AVALIAR_ITEM`
+- `INSTALAR_ITEM`, `DESINSTALAR_ITEM`, `LISTAR_BIBLIOTECA`
+- `ENVIAR_AMIZADE`, `ACEITAR_AMIZADE`, `EMPRESTAR_ITEM`, `DEVOLVER_ITEM`
+- `LISTAR_TROFEUS`, `LISTAR_NOTIFICACOES`, `ALTERAR_TEMA`
+
+---
+
+## Dados do aplicativo
+
+Os dados são mantidos em arquivos de texto dentro de `arquivosInformacoes/` (`usuarios.txt`, `jogadores.txt`, `jogos.txt`, `emprestimos.txt` e `personalizacao.txt`). Ao salvar alterações, o sistema conserva a versão anterior de cada arquivo como `.bak`, substituindo esse backup no próximo salvamento.
+
+---
+
+## Diagrama de classes
+
+<p align="center">
+  <img src="documents/diagrama_de_classe.jpeg" alt="Diagrama de classes UML do projeto" width="800"/>
+</p>
+
+---
+
+## Sobre o trabalho
+
+Projeto desenvolvido pela **Equipe 9** para a disciplina **INF 112 — Programação 2** (Universidade Federal de Viçosa).
