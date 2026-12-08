@@ -13,8 +13,8 @@ Trabalho prático da disciplina **INF 112 — Programação 2**, desenvolvido em
 - [Modos de Operação](#modos-de-operação)
 - [Funcionalidades Implementadas](#funcionalidades-implementadas)
 - [Arquitetura e Orientação a Objetos](#arquitetura-e-orientação-a-objetos)
-- [Tecnologias](#tecnologias)
-- [Estrutura do Projeto](#estrutura-do-projeto)
+- [Tecnologias e Dependências](#tecnologias-e-dependências)
+- [Estrutura do Repositório](#estrutura-do-repositório)
 - [Compilar e Executar](#compilar-e-executar)
 - [Modo Headless (Comandos de Automação)](#modo-headless-comandos-de-automação)
 - [Dados do Aplicativo](#dados-do-aplicativo)
@@ -115,7 +115,9 @@ O projeto aplica pilares de Programação Orientada a Objetos em C++:
 ├── exemplos/
 │   └── entrada_exemplo.txt     # Script de comandos de exemplo para o modo headless
 ├── libs/                       # Instalações locais opcionais da SFML 3.1.0
-└── build/                      # Objetos compilados (.o) separados por sistema operacional
+└── build/                      # Objetos compilados (.o) separados por sistema operacional.
+```
+---
 
 ## Compilar e executar
 
