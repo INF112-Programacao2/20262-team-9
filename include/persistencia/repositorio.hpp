@@ -15,7 +15,7 @@ class Desenvolvedor;
  * - E dona dos Item criados (deve viver mais que a Loja e os usuarios).
  * - jogos.txt: jogos, trofeus e avaliacoes.
  * - jogadores.txt: saldo, generos favoritos, amigos, trofeus e biblioteca.
- * - personalizacao.txt: fonte, cores, sons e notificacoes de cada usuario (editados na GUI).
+ * - personalizacao.txt: fonte, cores e notificacoes de cada usuario (editados na GUI).
  */
 class Repositorio {
 private:
@@ -42,6 +42,9 @@ public:
     void carregarEmprestimos(const std::vector<std::unique_ptr<Usuario>>& usuarios, const Loja& loja,
                              std::vector<std::unique_ptr<Emprestimo>>& emprestimos) const;
     bool salvarEmprestimos(const std::vector<std::unique_ptr<Emprestimo>>& emprestimos) const;
+    // Acrescenta uma conta nova ao final de usuarios.txt (mesmo formato usado no cadastro do menu)
+    bool anexarUsuario(int id, const std::string& tipo, const std::string& nome,
+                       const std::string& username, const std::string& senha) const;
 
     // Cria uma midia nao jogavel, coloca na loja e publica no desenvolvedor.
     // Lanca invalid_argument para dados invalidos ou texto com ponto e virgula

@@ -990,11 +990,11 @@ void menuPersonalizacao(Usuario& usuario) {
         Tema& tema = usuario.getTema();
         std::cout << "\n===== PERSONALIZACAO =====\n"
                   << "Fonte: " << tema.getFonte() << " | Cor de destaque: " << tema.getCorDetalhe()
-                  << " | Sons: " << tema.getAudios() << " | Fundo: " << tema.getCorFundo() << "\n"
-                  << "1. Mudar fonte\n2. Mudar cor de destaque\n3. Mudar sons\n4. Mudar cor de fundo"
+                  << " | Fundo: " << tema.getCorFundo() << "\n"
+                  << "1. Mudar fonte\n2. Mudar cor de destaque\n3. Mudar cor de fundo"
                   << std::endl;
         if (jogador != nullptr) {
-            std::cout << "5. Notificacoes: " << (jogador->getConfig().getNotificacoes() ? "ligadas" : "desligadas")
+            std::cout << "4. Notificacoes: " << (jogador->getConfig().getNotificacoes() ? "ligadas" : "desligadas")
                       << " (alternar)" << std::endl;
         }
         std::cout << "0. Voltar" << std::endl;
@@ -1013,16 +1013,11 @@ void menuPersonalizacao(Usuario& usuario) {
             }
             break;
         case 3:
-            if (escolherDaLista("Sons:", Tema::audiosDisponiveis(), tema.getAudios(), escolha)) {
-                tema.mudarEstSons(escolha);
-            }
-            break;
-        case 4:
             if (escolherDaLista("Cores de fundo:", Tema::coresFundoDisponiveis(), tema.getCorFundo(), escolha)) {
                 tema.mudarCorFundo(escolha);
             }
             break;
-        case 5:
+        case 4:
             if (jogador == nullptr) {
                 opcaoInvalida();
             } else if (jogador->getConfig().getNotificacoes()) {

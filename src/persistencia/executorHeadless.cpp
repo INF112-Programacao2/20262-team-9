@@ -169,12 +169,23 @@ void ExecutorLote::exigirArgs(const Args& a, std::size_t quantidade, const std::
 // Tratadores dos comandos
 
 // CRIAR_JOGADOR nome username senha
+// ';' e o separador dos arquivos de persistencia, entao nao pode aparecer nos dados da conta
+static void validarSemSeparador(const std::vector<std::string>& a) {
+    for (const std::string& campo : a) {
+        if (campo.find(';') != std::string::npos) {
+            throw std::invalid_argument("Nao use ponto e virgula (;) nos dados da conta.");
+        }
+    }
+}
+
 std::string ExecutorLote::criarJogador(const Args& a) {
     exigirArgs(a, 3, "CRIAR_JOGADOR nome username senha");
     if (usernameExiste(a[2])) {
         throw std::invalid_argument("O username '" + a[2] + "' ja esta em uso.");
     }
+    validarSemSeparador(a);
     _usuarios.push_back(std::make_unique<Jogador>(comEspacos(a[1]), a[2], a[3]));
+    _novosUsuarios.push_back({_usuarios.back()->getIdUsuario(), "Jogador", comEspacos(a[1]), a[2], a[3]});
     return "jogador '" + a[2] + "' criado";
 }
 
@@ -184,7 +195,9 @@ std::string ExecutorLote::criarDesenvolvedor(const Args& a) {
     if (usernameExiste(a[2])) {
         throw std::invalid_argument("O username '" + a[2] + "' ja esta em uso.");
     }
+    validarSemSeparador(a);
     _usuarios.push_back(std::make_unique<Desenvolvedor>(comEspacos(a[1]), a[2], a[3]));
+    _novosUsuarios.push_back({_usuarios.back()->getIdUsuario(), "Desenvolvedor", comEspacos(a[1]), a[2], a[3]});
     return "desenvolvedor '" + a[2] + "' criado";
 }
 
@@ -384,10 +397,27 @@ std::string ExecutorLote::recomendar(const Args& a) {
 // SALVAR, ele grava o estado atual usando o Repositorio
 std::string ExecutorLote::salvar(const Args& a) {
     exigirArgs(a, 0, "SALVAR");
-    if (!_repositorio.salvar(_usuarios, _loja)) {
+    if (!persistir()) {
         throw ExcecaoConsole("Falha ao salvar os dados.");
     }
     return "dados salvos";
+}
+
+// Grava tudo nos arquivos de persistencia. Contas novas vao primeiro, para que os demais
+// arquivos (que citam o username) nunca referenciem uma conta que nao existe em usuarios.txt.
+bool ExecutorLote::persistir() {
+    bool ok = true;
+    std::vector<UsuarioNovo> pendentes;
+    for (const UsuarioNovo& u : _novosUsuarios) {
+        if (!_repositorio.anexarUsuario(u.id, u.tipo, u.nome, u.username, u.senha)) {
+            pendentes.push_back(u);  // tenta de novo no proximo salvamento
+            ok = false;
+        }
+    }
+    _novosUsuarios = pendentes;
+    ok = _repositorio.salvar(_usuarios, _loja) && ok;
+    ok = _repositorio.salvarEmprestimos(_emprestimos) && ok;
+    return ok;
 }
 
 // Execucao do Headless
@@ -441,6 +471,9 @@ int ExecutorLote::executar(const std::string& arquivoEntrada, const std::string&
     saida << "===== SIMULACAO EM LOTE =====\n";
     saida << "Entrada: " << arquivoEntrada << "\n\n";
 
+    // Restaura os emprestimos gravados antes, para que DEVOLVER/EMPRESTAR enxerguem o estado real
+    _repositorio.carregarEmprestimos(_usuarios, _loja, _emprestimos);
+
     int executados = 0;
     int sucessos = 0;
     int erros = 0;
@@ -474,5 +507,18 @@ int ExecutorLote::executar(const std::string& arquivoEntrada, const std::string&
     saida << "Comandos executados: " << executados << "\n";
     saida << "Sucessos: " << sucessos << "\n";
     saida << "Erros: " << erros << "\n";
-    return 0;
+
+    // Persistencia: o estado resultante do lote fica gravado para as proximas execucoes
+    saida << "\n===== PERSISTENCIA =====\n";
+    if (!_persistir) {
+        saida << "Gravacao desativada (--sem-salvar): nenhum arquivo foi alterado.\n";
+        return 0;
+    }
+    if (persistir()) {
+        saida << "Estado gravado nos arquivos de persistencia (usuarios, jogos, jogadores, emprestimos e personalizacao).\n";
+        return 0;
+    }
+    saida << "ERRO: nao foi possivel gravar todos os arquivos de persistencia.\n";
+    std::cerr << "Erro: nao foi possivel gravar todos os arquivos de persistencia." << std::endl;
+    return 1;
 }

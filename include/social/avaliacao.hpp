@@ -31,6 +31,10 @@ public:
     std::string getComentario() const;
     
     Jogador* getAutor() const;
+
+    // Edicao da propria avaliacao (nota de 1 a 5, comentario nao vazio)
+    void setNota(int nota);
+    void setComentario(const std::string& comentario);
 };
 
 #endif

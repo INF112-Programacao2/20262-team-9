@@ -83,6 +83,30 @@ std::vector<std::string> lerLinhas(const std::string& caminho) {
     return linhas;
 }
 
+// Copia o arquivo atual para o .bak lendo e escrevendo os bytes. Evita std::filesystem::copy_file,
+// que falha em alguns MinGW/Windows mesmo com overwrite_existing. Diz o motivo se nao conseguir.
+bool copiarParaBackup(const std::string& origem, const std::string& destino, std::string& motivo) {
+    std::ifstream entrada(origem, std::ios::binary);
+    if (!entrada) {
+        motivo = "nao foi possivel ler o arquivo atual";
+        return false;
+    }
+    std::ofstream saida(destino, std::ios::binary | std::ios::trunc);
+    if (!saida) {
+        motivo = "nao foi possivel criar o .bak; ele pode estar aberto em outro programa ou somente leitura";
+        return false;
+    }
+    if (entrada.peek() != std::ifstream::traits_type::eof()) {
+        saida << entrada.rdbuf();  // arquivo vazio nao tem o que copiar
+    }
+    saida.flush();
+    if (!saida) {
+        motivo = "falha ao escrever o .bak";
+        return false;
+    }
+    return true;
+}
+
 bool gravar(const std::string& pasta, const std::string& nome, const std::string& conteudo) {
     std::error_code ec;
     std::filesystem::create_directories(pasta, ec);
@@ -103,10 +127,9 @@ bool gravar(const std::string& pasta, const std::string& nome, const std::string
         }
     }
     if (std::filesystem::exists(caminho, ec)) {
-        std::filesystem::copy_file(caminho, caminho + ".bak",
-                                   std::filesystem::copy_options::overwrite_existing, ec);
-        if (ec) {
-            std::cerr << "Aviso: sem copia de seguranca de " << caminho << std::endl;
+        std::string motivo;
+        if (!copiarParaBackup(caminho, caminho + ".bak", motivo)) {
+            std::cerr << "Aviso: sem copia de seguranca de " << caminho << " (" << motivo << ")" << std::endl;
         }
     }
     // No Windows, rename() nao substitui um destino existente.
@@ -200,6 +223,22 @@ bool Repositorio::salvarEmprestimos(const std::vector<std::unique_ptr<Emprestimo
               << ';' << limpar(e->getReceptor()->getUsername()) << '\n';
     }
     return gravar(_pasta, "emprestimos.txt", saida.str());
+}
+
+bool Repositorio::anexarUsuario(int id, const std::string& tipo, const std::string& nome,
+                                const std::string& username, const std::string& senha) const {
+    if (temSeparador(tipo) || temSeparador(nome) || temSeparador(username) || temSeparador(senha)) {
+        return false;
+    }
+    std::error_code erro;
+    std::filesystem::create_directories(_pasta, erro);
+    std::ofstream arquivo(_pasta + "/usuarios.txt", std::ios::app);
+    if (!arquivo.is_open()) {
+        return false;
+    }
+    arquivo << '\n' << id << ';' << tipo << ';' << nome << ';' << username << ';' << senha << '\n';
+    arquivo.flush();
+    return static_cast<bool>(arquivo);
 }
 
 Item* Repositorio::cadastrarJogo(Loja& loja, Desenvolvedor* dev, const std::string& nome,
@@ -408,16 +447,19 @@ bool Repositorio::salvarJogadores(const Usuarios& usuarios) const {
     return gravar(_pasta, "jogadores.txt", saida.str());
 }
 
-// Formato: P;username;fonte;corDestaque;corFundo;sons;notificacoes(0/1)
+// Formato: P;username;fonte;corDestaque;corFundo;notificacoes(0/1)
+// (arquivos antigos, com um campo "sons" a mais antes de notificacoes, continuam sendo lidos)
 // Vale para jogadores e desenvolvedores. Valores invalidos sao ignorados pelo proprio Tema.
 void Repositorio::carregarPersonalizacao(const Usuarios& usuarios) {
     const std::string arquivo = _pasta + "/personalizacao.txt";
     for (const std::string& linha : lerLinhas(arquivo)) {
         Campos c = dividir(linha);
-        if (c.size() != 7 || c[0] != "P" || (c[6] != "0" && c[6] != "1")) {
+        // Formato atual tem 6 campos; o antigo tinha 7 (com "sons" no campo 5, hoje ignorado)
+        if ((c.size() != 6 && c.size() != 7) || c[0] != "P" || (c.back() != "0" && c.back() != "1")) {
             avisar(arquivo, linha);
             continue;
         }
+        const std::string& notificacoesTexto = c.back();
         Usuario* alvo = nullptr;
         for (const auto& u : usuarios) {
             if (u->getUsername() == c[1]) {
@@ -432,9 +474,8 @@ void Repositorio::carregarPersonalizacao(const Usuarios& usuarios) {
         tema.mudarFonte(c[2]);
         tema.mudarCor(c[3]);
         tema.mudarCorFundo(c[4]);
-        tema.mudarEstSons(c[5]);
         if (Jogador* j = dynamic_cast<Jogador*>(alvo)) {
-            if (c[6] == "1") j->getConfig().ativarNotif();
+            if (notificacoesTexto == "1") j->getConfig().ativarNotif();
             else j->getConfig().desativarNotif();
         }
     }
@@ -442,14 +483,14 @@ void Repositorio::carregarPersonalizacao(const Usuarios& usuarios) {
 
 bool Repositorio::salvarPersonalizacao(const Usuarios& usuarios) const {
     std::ostringstream saida;
-    saida << "# P;username;fonte;corDestaque;corFundo;sons;notificacoes(0/1)\n";
+    saida << "# P;username;fonte;corDestaque;corFundo;notificacoes(0/1)\n";
     for (const auto& u : usuarios) {
         const Tema& tema = u->getTema();
         const Jogador* j = dynamic_cast<const Jogador*>(u.get());
         const bool notificacoes = j == nullptr || j->getConfig().getNotificacoes();
         saida << "P;" << limpar(u->getUsername()) << ';' << limpar(tema.getFonte()) << ';'
               << limpar(tema.getCorDetalhe()) << ';' << limpar(tema.getCorFundo()) << ';'
-              << limpar(tema.getAudios()) << ';' << (notificacoes ? 1 : 0) << '\n';
+              << (notificacoes ? 1 : 0) << '\n';
     }
     return gravar(_pasta, "personalizacao.txt", saida.str());
 }

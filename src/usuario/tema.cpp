@@ -43,19 +43,6 @@ bool Tema::corValida(const std::string& cor){
     const auto& cores = coresDisponiveis();
     return std::find(cores.begin(), cores.end(), cor) != cores.end();
 }
-    const std::vector<std::string>& Tema::audiosDisponiveis(){
-        static const std::vector<std::string> audios =
-        {"Padrao", "Clique Tátil", "Pulso Digital",
-        "Estalo Mecânico", "Gota Suave", "Toque Preciso",
-        "Eco Sutil"
-        };
-        return audios;
-    }
-
-    bool Tema::audioValida(const std::string& audio){
-        const std::vector<std::string>& audios = audiosDisponiveis();
-        return std::find(audios.begin(), audios.end(), audio) != audios.end();
-    }
     const std::vector<std::string>& Tema::coresFundoDisponiveis(){
         static const std::vector<std::string> corFundo = 
         {"Escuro", "Claro", "Azul", "Roxo Galactico", "Verde Jade", 
@@ -69,12 +56,10 @@ bool Tema::corValida(const std::string& cor){
 
     }
 
-    Tema::Tema(int id, std::string fonte, std::string cor, std::string audios, std::string corFundo)
-        : _idTema(atribuirId(id)), _fonte(fonte), _corDetalhe(cor), _audios(audios), _corFundo(corFundo) {
+    Tema::Tema(int id, std::string fonte, std::string cor, std::string corFundo)
+        : _idTema(atribuirId(id)), _fonte(fonte), _corDetalhe(cor), _corFundo(corFundo) {
         if(!fonteValida(_fonte)) 
             _fonte = fontesDisponiveis().front();
-        if(!audioValida(_audios)) 
-            _audios = audiosDisponiveis().front();
         if(!corFundoValida(_corFundo)) 
             _corFundo = coresFundoDisponiveis().front();
         if(!corValida(_corDetalhe)) 
@@ -90,10 +75,6 @@ bool Tema::corValida(const std::string& cor){
         if (corValida(novaCor))
             _corDetalhe = novaCor;
         
-    }
-    void Tema::mudarEstSons(const std::string& novoEstilo) {
-        if (audioValida(novoEstilo))
-            _audios = novoEstilo;
     }
    void Tema::mudarCorFundo(const std::string& novaCorFundo){
     if(corFundoValida(novaCorFundo))
@@ -113,9 +94,6 @@ bool Tema::corValida(const std::string& cor){
         return _corDetalhe;
     }
 
-    std::string Tema::getAudios() const {
-        return _audios;
-    }
     std::string Tema::getCorFundo() const{
         return _corFundo; 
     }

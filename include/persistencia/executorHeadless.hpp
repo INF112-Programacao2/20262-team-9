@@ -34,6 +34,14 @@ private:
     std::vector<std::unique_ptr<Emprestimo>> _emprestimos;  // emprestimos criados no lote
     std::map<std::string, Tratador> _comandos;         // tabela: nome do comando -> tratador
 
+    // Contas criadas no lote que ainda nao foram gravadas em usuarios.txt
+    struct UsuarioNovo { int id; std::string tipo, nome, username, senha; };
+    std::vector<UsuarioNovo> _novosUsuarios;
+    bool _persistir = true;                            // false = nao grava nada em arquivo
+
+    // Grava usuarios, jogos, jogadores, personalizacao e emprestimos; false se algo falhar
+    bool persistir();
+
     //auxiliares de busca e validacao
     Jogador* buscarJogador(const std::string& username) const;
     Desenvolvedor* buscarDesenvolvedor(const std::string& username) const;
@@ -67,8 +75,12 @@ private:
 public:
     ExecutorLote(std::vector<std::unique_ptr<Usuario>>& usuarios, Loja& loja, Repositorio& repositorio);
 
+    // Liga/desliga a gravacao nos arquivos de persistencia ao final do lote (padrao: liga)
+    void setPersistir(bool persistir) { _persistir = persistir; }
+
     // Executa o arquivo de entrada e grava o relatorio no arquivo de saida.
-    // Retorna 0 se o lote rodou e 1 se um arquivo nao abriu.
+    // Ao final, o estado resultante e gravado nos arquivos de persistencia.
+    // Retorna 0 se o lote rodou e gravou, e 1 se um arquivo nao abriu ou a gravacao falhou.
     int executar(const std::string& arquivoEntrada, const std::string& arquivoSaida);
 };
 

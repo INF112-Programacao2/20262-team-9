@@ -396,12 +396,15 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    // Modo headless: ./executavel entrada.txt saida.txt
-    if (argc == 3)
+    // Modo headless: ./executavel entrada.txt saida.txt [--sem-salvar]
+    // Por padrao o estado final do lote e gravado nos arquivos de persistencia;
+    // com --sem-salvar o lote roda sem alterar nenhum arquivo.
+    if (argc == 3 || (argc == 4 && std::string(argv[3]) == "--sem-salvar"))
     {
         try
         {
             ExecutorLote executor(usuarios, loja, repositorio);
+            executor.setPersistir(argc == 3);
             return executor.executar(argv[1], argv[2]);
         }
         catch (const std::exception &e)

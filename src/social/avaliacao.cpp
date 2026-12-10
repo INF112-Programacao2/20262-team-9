@@ -1,4 +1,5 @@
 #include "../../include/social/avaliacao.hpp"
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -30,4 +31,20 @@ std::string Avaliacao::getComentario() const{
 // Retorna o jogador que escreveu a avaliação.
 Jogador* Avaliacao::getAutor() const{
     return _autor;
+}
+
+// Altera a nota (1 a 5).
+void Avaliacao::setNota(int nota) {
+    if (nota < 1 || nota > 5) {
+        throw std::invalid_argument("A nota deve estar entre 1 e 5.");
+    }
+    _nota = nota;
+}
+
+// Altera o comentario (nao pode ficar vazio).
+void Avaliacao::setComentario(const std::string& comentario) {
+    if (comentario.empty()) {
+        throw std::invalid_argument("O comentario nao pode estar vazio.");
+    }
+    _comentario = comentario;
 }

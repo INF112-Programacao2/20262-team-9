@@ -3,7 +3,10 @@
 # F;username;amigo
 # T;username;nome;descricao;objetivo
 # B;username;idJogo;instalado(0/1)
-S;Anthony;0
+S;Anthony;6800
+B;Anthony;1;1
+B;Anthony;2;0
 S;joao;50
 T;joao;Primeiro Clique;Venca o Clique Bobo;vencer
 B;joao;1;1
+
