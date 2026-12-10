@@ -147,25 +147,25 @@ sudo apt install -y build-essential cmake git ninja-build \
 Caso o usuário não tenha acesso ao comando de administrador (sudo), poderá ir por outro caminho (mais difícil):
 
 ```bash
-*caso algo já tenha sido executado (ou por garantia)*
+# caso algo já tenha sido executado (ou por garantia)
 1. rm -rf libs/SFML-linux
 2. make clean
 
-*baixa e extrai o CMAKE portatil para o linux em /tmp*
+# baixa e extrai o CMAKE portatil para o linux em /tmp
 3. curl -L https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz -o /tmp/cmake.tar.gz
 4. mkdir -p /tmp/cmake
 5. tar -xzf /tmp/cmake.tar.gz -C /tmp/cmake --strip-components=1
 
-*baixa e extrai o HarfBuzz sem sudo*
+# baixa e extrai o HarfBuzz sem sudo
 6. mkdir -p /tmp/debs /tmp/sysroot
 7. cd /tmp/debs
 8. apt-get download libharfbuzz-dev libharfbuzz0b
 9. for f in *.deb; do dpkg-deb -x "$f" /tmp/sysroot; done
 
-*ir a pasta do projeto*
+# ir a pasta do projeto
 10. cd /home/alunos/Documentos/team9/20262-team-9 (diretorio do projeto no seu computador!)
 
-*compila a SFML e o projeto*
+# compila a SFML e o projeto
 11. CMAKE_PREFIX_PATH=/tmp/sysroot/usr CMAKE=/tmp/cmake/bin/cmake make -j4
 ```
 
