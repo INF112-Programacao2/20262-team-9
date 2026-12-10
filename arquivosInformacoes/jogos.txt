@@ -43,15 +43,4 @@ J;28;Jogavel;studio;Sekiro Shadows Die Twice;25;Acao;274;18;Combate intenso de e
 J;29;Jogavel;studio;Horizon Forbidden West;100;RPG;249.9;14;Explore terras distantes enfrentando maquinas gigantescas;
 J;30;Jogavel;studio;It Takes Two;45;Aventura;199;12;Aventura cooperativa criativa feita exclusivamente para dois jogadores;
 J;31;Midia;Davi;pokemon;100;terror;1000;10;;
-J;32;Midia;teste_dev;Clique Bobo;1.5;Casual;0;0;;
-J;33;Midia;teste_dev;Monstro Bobo;2;RPG;25;10;;
-J;34;Midia;teste_dev;Filme Interativo;4;Aventura;30;12;;
-J;35;Midia;teste_dev;Gigante Teste;600;RPG;10;0;;
-J;36;Midia;teste_dev;Clique Bobo;1.5;Casual;0;0;;
-J;37;Midia;teste_dev;Monstro Bobo;2;RPG;25;10;;
-J;38;Midia;teste_dev;Filme Interativo;4;Aventura;30;12;;
-J;39;Midia;teste_dev;Gigante Teste;600;RPG;10;0;;
-J;40;Midia;teste_dev;Clique Bobo;1.5;Casual;0;0;;
-J;41;Midia;teste_dev;Monstro Bobo;2;RPG;25;10;;
-J;42;Midia;teste_dev;Filme Interativo;4;Aventura;30;12;;
-J;43;Midia;teste_dev;Gigante Teste;600;RPG;10;0;;
+
